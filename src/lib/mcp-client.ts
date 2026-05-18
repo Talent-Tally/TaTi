@@ -91,11 +91,30 @@ export interface McpSession {
   sessionId?: string;
 }
 
+/** Corrige espaces / Bearer manquant (souvent cause de 401 sur MCP distants type Brevo). */
+export function normalizeMcpHeaders(
+  headers: Record<string, string> | null | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [rawKey, rawVal] of Object.entries(headers ?? {})) {
+    if (rawVal == null) continue;
+    const key = rawKey.trim();
+    let val = String(rawVal).trim();
+    if (key.toLowerCase() === "authorization" && val) {
+      if (!/^bearer\s+/i.test(val)) val = `Bearer ${val}`;
+      val = val.replace(/^Bearer\s+Bearer\s+/i, "Bearer ");
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
 export async function mcpInitialize(server: {
   url: string;
   headers: Record<string, string>;
 }): Promise<McpSession> {
-  const { sessionId } = await rpc(server.url, server.headers, "initialize", {
+  const headers = normalizeMcpHeaders(server.headers);
+  const { sessionId } = await rpc(server.url, headers, "initialize", {
     protocolVersion: "2024-11-05",
     capabilities: {},
     clientInfo: { name: "lovable-mcp-chat", version: "1.0.0" },
@@ -108,14 +127,14 @@ export async function mcpInitialize(server: {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         ...(sessionId ? { "Mcp-Session-Id": sessionId } : {}),
-        ...server.headers,
+        ...headers,
       },
       body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
     });
   } catch {
     /* best effort */
   }
-  return { url: server.url, headers: server.headers, sessionId };
+  return { url: server.url, headers, sessionId };
 }
 
 export async function mcpListTools(session: McpSession): Promise<McpTool[]> {

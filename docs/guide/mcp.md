@@ -62,6 +62,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | Prometheus            | 8021                | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
 | n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
 | Datadog               | — (HTTPS)           | Voir section Datadog                | `MCP_DATADOG_*` + headers                                                |
+| Brevo                 | — (HTTPS)           | Voir section Brevo                  | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
 | Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                | `GOOGLE_*`, OAuth                                                        |
 | Moodle                | — (HTTPS)           | URL du plugin Moodle                | `MCP_MOODLE_*`                                                           |
 
@@ -544,6 +545,48 @@ En production, utilisez un volume dédié et des permissions OS strictes : ce MC
 
 - **URL** : `MCP_DATADOG_MCP_URL` (site US ou EU).
 - **Secrets** : `DD_API_KEY`, `DD_APPLICATION_KEY` souvent passés en **en-têtes** dans l’UI TaTi — voir la documentation Datadog MCP pour les noms exacts des headers.
+
+---
+
+## MCP Brevo {#mcp-brevo}
+
+**Rôle** : serveur MCP **hébergé par Brevo** (pas de conteneur Docker dans le compose) — **contacts**, **listes**, **emails transactionnels**, **campagnes**, **templates**, analytics selon les modules activés sur votre compte.
+
+**Cas d’usage avec TaTi**
+
+- « Liste mes contacts », « envoie un email transactionnel à … », « crée une campagne », « résume les stats d’envoi ».
+- Automatisation marketing / CRM depuis le chat sans ouvrir l’UI Brevo.
+
+**Configuration dans TaTi**
+
+1. Générer un **jeton MCP** : Brevo → **Compte → SMTP & API → Clés API** → cocher **Create MCP server API key** (ou équivalent « clé MCP »).
+2. **Paramètres → Serveurs MCP** → preset **Brevo** (ou ajout manuel) :
+   - **URL** : `https://mcp.brevo.com/v1/brevo/mcp`
+   - **Headers JSON** :
+     ```json
+     {
+       "Authorization": "Bearer <VOTRE_JETON_MCP_BREVO>"
+     }
+     ```
+3. Activer le serveur, puis **Tester** la connexion dans l’UI.
+4. Dans le chat : demandes courtes du type « utilise le serveur Brevo pour … ».
+
+**Variables `.env` (référence, optionnel)**
+
+```bash
+MCP_BREVO_MCP_URL=https://mcp.brevo.com/v1/brevo/mcp
+MCP_BREVO_MCP_TOKEN=
+```
+
+Les secrets restent en **headers** côté enregistrement MCP TaTi (comme Datadog), pas exposés au navigateur.
+
+**Pièges courants**
+
+- Confondre **clé API v3** classique et **jeton MCP** : pour ce MCP, il faut le jeton dédié MCP.
+- Ne pas mettre le token dans l’URL (Brevo exige le **header** `Authorization: Bearer …`).
+- **Early access** : la liste d’outils peut évoluer selon votre compte Brevo.
+
+**Doc officielle** : [Brevo MCP Protocol](https://developers.brevo.com/docs/mcp-protocol)
 
 ---
 

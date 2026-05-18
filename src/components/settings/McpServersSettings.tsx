@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Plus,
+  Pencil,
   Trash2,
   Loader2,
   CheckCircle2,
@@ -199,6 +200,16 @@ const PRESETS: Array<{
     icon: <LineChart className="h-3.5 w-3.5 text-violet-600" />,
   },
   {
+    label: "Brevo",
+    name: "Brevo",
+    url: "https://mcp.brevo.com/v1/brevo/mcp",
+    hint: "Clé API avec option « MCP server » — remplace YOUR_BREVO_MCP_TOKEN dans Headers avant Test",
+    icon: <Mail className="h-3.5 w-3.5 text-[#0B996E]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_BREVO_MCP_TOKEN",
+    },
+  },
+  {
     label: "MySQL",
     name: "MySQL",
     url: "https://YOUR-TUNNEL/mysql/mcp",
@@ -295,6 +306,7 @@ function getServerIcon(name: string): ReactNode {
   if (key.includes("grafana")) return <BarChart3 className="h-3.5 w-3.5 text-orange-600" />;
   if (key.includes("prometheus")) return <Activity className="h-3.5 w-3.5 text-red-600" />;
   if (key.includes("datadog")) return <LineChart className="h-3.5 w-3.5 text-violet-600" />;
+  if (key.includes("brevo")) return <Mail className="h-3.5 w-3.5 text-[#0B996E]" />;
   if (key.includes("filesystem") || key.includes("file"))
     return <Folder className="h-3.5 w-3.5 text-amber-600" />;
   if (key.includes("email") || key.includes("smtp"))
@@ -320,6 +332,7 @@ export function McpServersSettings() {
   );
   const [testing, setTesting] = useState<Record<string, boolean>>({});
   const [pendingDelete, setPendingDelete] = useState<McpServer | null>(null);
+  const [pendingEdit, setPendingEdit] = useState<McpServer | null>(null);
 
   const load = async () => {
     const { data } = await supabase.from("mcp_servers").select("*").order("created_at");
@@ -424,8 +437,17 @@ export function McpServersSettings() {
               <Button
                 variant="ghost"
                 size="icon"
+                onClick={() => setPendingEdit(s)}
+                title="Modifier URL et headers"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => testServer(s)}
                 disabled={testing[s.id]}
+                title="Tester la connexion"
               >
                 {testing[s.id] ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -440,6 +462,15 @@ export function McpServersSettings() {
           </div>
         </Card>
       ))}
+
+      <EditServerDialog
+        server={pendingEdit}
+        onClose={() => setPendingEdit(null)}
+        onSaved={() => {
+          setPendingEdit(null);
+          load();
+        }}
+      />
 
       <AlertDialog
         open={Boolean(pendingDelete)}
@@ -469,6 +500,149 @@ export function McpServersSettings() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function parseMcpHeadersJson(headersText: string): Record<string, string> {
+  if (!headersText.trim()) return {};
+  try {
+    const parsed = JSON.parse(headersText) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("JSON objet attendu");
+    }
+    return parsed as Record<string, string>;
+  } catch {
+    throw new Error('Headers invalides : JSON attendu (ex. {"Authorization": "Bearer xxx"})');
+  }
+}
+
+function EditServerDialog({
+  server,
+  onClose,
+  onSaved,
+}: {
+  server: McpServer | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [url, setUrl] = useState("");
+  const [headersText, setHeadersText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!server) return;
+    setUrl(server.url);
+    setHeadersText(
+      server.headers && Object.keys(server.headers).length > 0
+        ? JSON.stringify(server.headers, null, 2)
+        : "",
+    );
+    setTestResult(null);
+  }, [server]);
+
+  const test = async () => {
+    if (!server) return;
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const headers = parseMcpHeadersJson(headersText);
+      const res = await fetch("/api/test-mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, headers }),
+      });
+      const data = await res.json();
+      setTestResult({
+        ok: data.ok,
+        message: data.ok
+          ? `✓ Connexion OK. ${data.tools?.length ?? 0} outil(s) trouvé(s).`
+          : data.error,
+      });
+    } catch (e) {
+      setTestResult({ ok: false, message: e instanceof Error ? e.message : "Erreur" });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const save = async () => {
+    if (!server) return;
+    setSaving(true);
+    try {
+      const headers = parseMcpHeadersJson(headersText);
+      const { error } = await supabase
+        .from("mcp_servers")
+        .update({ url, headers })
+        .eq("id", server.id);
+      if (error) throw error;
+      toast.success("Serveur mis à jour");
+      onSaved();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Échec");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={Boolean(server)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Modifier {server?.name ?? "serveur MCP"}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="edit-srv-url">URL Streamable HTTP</Label>
+            <Input
+              id="edit-srv-url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://mcp.brevo.com/v1/brevo/mcp"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-srv-headers">Headers (JSON)</Label>
+            <Textarea
+              id="edit-srv-headers"
+              value={headersText}
+              onChange={(e) => setHeadersText(e.target.value)}
+              placeholder='{"Authorization": "Bearer xkeysib-..."}'
+              rows={4}
+              className="font-mono text-xs"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Brevo : clé créée avec l’option « Create MCP server API key », pas une clé API v3
+              classique. Le jeton dans <code className="text-xs">.env</code> n’est pas lu
+              automatiquement.
+            </p>
+          </div>
+          {testResult && (
+            <div
+              className={`text-xs flex items-start gap-1.5 ${
+                testResult.ok ? "text-green-600" : "text-destructive"
+              }`}
+            >
+              {testResult.ok ? (
+                <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+              )}
+              <span>{testResult.message}</span>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={test} disabled={testing || !url}>
+            {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : "Tester"}
+          </Button>
+          <Button onClick={save} disabled={saving || !url}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

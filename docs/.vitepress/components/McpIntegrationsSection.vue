@@ -39,6 +39,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-grafana": "grafana.svg",
   "mcp-prometheus": "prometheus.svg",
   "mcp-datadog": "datadog.svg",
+  "mcp-brevo": "brevo.svg",
   "mcp-n8n": "n8n.svg",
   "mcp-google": "google.svg",
   "mcp-moodle": "moodle.svg",
@@ -133,6 +134,13 @@ const services: Svc[] = [
     anchor: "mcp-email",
     hint: "Envoi contrôlé",
     detail: "SMTP sortant ; destinataires via allowlist.",
+  },
+  {
+    cat: "comms",
+    name: "Brevo",
+    anchor: "mcp-brevo",
+    hint: "MCP officiel (HTTPS)",
+    detail: "Contacts, listes, emails transactionnels, campagnes ; jeton MCP en Bearer.",
   },
   {
     cat: "forge",
