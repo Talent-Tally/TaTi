@@ -38,3 +38,7 @@ docs/.vitepress/dist
 *.njsproj
 *.sln
 *.sw?
+
+# Core dumps (ne pas versionner)
+core
+core.*

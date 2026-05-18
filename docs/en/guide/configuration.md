@@ -91,6 +91,7 @@ Main groups in `.env.example`:
 - **Elasticsearch** — cluster URL, API key or login/password.
 - **Grafana / Prometheus** — monitoring stack URL + tokens if needed.
 - **Datadog** — Datadog MCP URL + API / application keys (often as headers in TaTi UI).
+- **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + MCP token as `Authorization: Bearer …` header (Settings → MCP servers).
 
 ---
 

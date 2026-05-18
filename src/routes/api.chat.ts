@@ -6,6 +6,7 @@ import { getAdapter } from "@/lib/llm/factory";
 import type { LlmMessage, LlmTool, LlmToolCall, LlmProviderConfig } from "@/lib/llm/types";
 import { getUserFromRequest, isAuthRequired } from "@/lib/auth.server";
 import { pool } from "@/lib/db.server";
+import { formatMcpScopeSystemHint, resolveMcpScope } from "@/lib/mcp-scope";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -338,6 +339,14 @@ export const Route = createFileRoute("/api/chat")({
           .order("created_at", { ascending: true });
 
         const abortSignal = request.signal;
+        const mcpScopeIds = resolveMcpScope(filteredServers, dbMessages);
+        const serversToConnect = mcpScopeIds
+          ? filteredServers.filter((s) => mcpScopeIds.has(s.id))
+          : filteredServers;
+        const scopeServerNames =
+          mcpScopeIds != null
+            ? filteredServers.filter((s) => mcpScopeIds.has(s.id)).map((s) => s.name)
+            : null;
 
         const stream = new ReadableStream<Uint8Array>({
           async start(controller) {
@@ -345,7 +354,7 @@ export const Route = createFileRoute("/api/chat")({
             const send = (e: SseEvent) => controller.enqueue(encoder.encode(sseLine(e)));
 
             try {
-              // 5. Connect to MCP servers + gather tools
+              // 5. Connect to MCP servers + gather tools (scoped if user named a server)
               const sessions = new Map<
                 string,
                 {
@@ -357,7 +366,7 @@ export const Route = createFileRoute("/api/chat")({
               const allTools: LlmTool[] = [];
               const originalToolNameByEncoded = new Map<string, string>();
 
-              for (const srv of filteredServers ?? []) {
+              for (const srv of serversToConnect) {
                 try {
                   const headers = (srv.headers as Record<string, string>) || {};
                   const session = await mcpInitialize({ url: srv.url, headers });
@@ -440,7 +449,13 @@ export const Route = createFileRoute("/api/chat")({
                   "Use each tool's input schema: pass real workflow JSON or IDs as required. Prefer n8n_list_workflows / n8n_get_workflow before edits when the user references an existing workflow. " +
                   "search_nodes and get_node are for documentation only — they do not create workflows. Never claim n8n API tools are missing if n8n_* tools are available.";
               }
-              if (allTools.length === 0) {
+              if (scopeServerNames && scopeServerNames.length > 0) {
+                systemContent += formatMcpScopeSystemHint(scopeServerNames);
+                if (allTools.length === 0) {
+                  systemContent += ` MCP_SCOPE_UNAVAILABLE: The user scoped this request to ${scopeServerNames.join(", ")} but no tools from that server are connected (disabled, connection error, or missing credentials). Explain that clearly — do not use other MCP servers.`;
+                }
+              }
+              if (allTools.length === 0 && !scopeServerNames?.length) {
                 systemContent +=
                   " NO_TOOLS_CONNECTED: This session has zero MCP tools. You cannot run live database or schema queries. Do NOT invent table names, SQL results, row counts, or catalog contents. If the user asks for real data, say clearly that no MCP data tools are connected and they must enable an MCP server in the app settings.";
               }
@@ -626,6 +641,13 @@ export const Route = createFileRoute("/api/chat")({
                   if (seenToolSignatures.has(sig)) {
                     toolError = "Duplicate tool call skipped to avoid infinite loop";
                     toolResultText = JSON.stringify({ warning: toolError, tool: tc.name });
+                  } else if (
+                    mcpScopeIds &&
+                    sessionEntry &&
+                    !mcpScopeIds.has(sessionEntry.serverId)
+                  ) {
+                    toolError = `Hors périmètre : seul(s) ${scopeServerNames?.join(", ") ?? "le serveur demandé"} — pas d'autres MCP pour ce tour.`;
+                    toolResultText = JSON.stringify({ error: toolError });
                   } else if (!sessionEntry || !decoded) {
                     toolError = `Tool "${tc.name}" not found on any connected MCP server`;
                     toolResultText = JSON.stringify({ error: toolError });
