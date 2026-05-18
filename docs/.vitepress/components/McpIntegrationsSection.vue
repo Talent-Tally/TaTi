@@ -139,7 +139,7 @@ const services: Svc[] = [
     cat: "comms",
     name: "Brevo",
     anchor: "mcp-brevo",
-    hint: "MCP officiel (HTTPS)",
+    hint: "MCP officiel",
     detail: "Contacts, listes, emails transactionnels, campagnes ; jeton MCP en Bearer.",
   },
   {
