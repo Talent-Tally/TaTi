@@ -331,11 +331,14 @@ export function ChatSidebar({
             onClick={() => setLogoutConfirmOpen(true)}
             className={cn(
               "w-full rounded-2xl px-2 py-1.5 text-sm text-zinc-500 transition-colors hover:bg-zinc-900/6 hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white",
-              collapsed ? "flex justify-center" : "text-left",
+              collapsed ? "flex justify-center" : "flex items-center gap-2 text-left",
             )}
             title={collapsed ? "Déconnexion" : undefined}
           >
-            {collapsed ? <LogOut className="h-4 w-4" /> : "Déconnexion"}
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900/7 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+              <LogOut className="h-3.5 w-3.5" />
+            </span>
+            {!collapsed && "Déconnexion"}
           </button>
         )}
         {collapsed && onToggleCollapse && (
