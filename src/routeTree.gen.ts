@@ -15,6 +15,7 @@ import { Route as CIdRouteImport } from './routes/c.$id'
 import { Route as ApiTestMcpRouteImport } from './routes/api.test-mcp'
 import { Route as ApiTestLlmRouteImport } from './routes/api.test-llm'
 import { Route as ApiRealtimeRouteImport } from './routes/api.realtime'
+import { Route as ApiPulseRouteImport } from './routes/api.pulse'
 import { Route as ApiDbRouteImport } from './routes/api.db'
 import { Route as ApiChatRouteImport } from './routes/api.chat'
 import { Route as ApiMcpCountRouteImport } from './routes/api.mcp.count'
@@ -54,6 +55,11 @@ const ApiTestLlmRoute = ApiTestLlmRouteImport.update({
 const ApiRealtimeRoute = ApiRealtimeRouteImport.update({
   id: '/api/realtime',
   path: '/api/realtime',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPulseRoute = ApiPulseRouteImport.update({
+  id: '/api/pulse',
+  path: '/api/pulse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDbRoute = ApiDbRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/db': typeof ApiDbRoute
+  '/api/pulse': typeof ApiPulseRoute
   '/api/realtime': typeof ApiRealtimeRoute
   '/api/test-llm': typeof ApiTestLlmRoute
   '/api/test-mcp': typeof ApiTestMcpRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/db': typeof ApiDbRoute
+  '/api/pulse': typeof ApiPulseRoute
   '/api/realtime': typeof ApiRealtimeRoute
   '/api/test-llm': typeof ApiTestLlmRoute
   '/api/test-mcp': typeof ApiTestMcpRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/db': typeof ApiDbRoute
+  '/api/pulse': typeof ApiPulseRoute
   '/api/realtime': typeof ApiRealtimeRoute
   '/api/test-llm': typeof ApiTestLlmRoute
   '/api/test-mcp': typeof ApiTestMcpRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/chat'
     | '/api/db'
+    | '/api/pulse'
     | '/api/realtime'
     | '/api/test-llm'
     | '/api/test-mcp'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/chat'
     | '/api/db'
+    | '/api/pulse'
     | '/api/realtime'
     | '/api/test-llm'
     | '/api/test-mcp'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/chat'
     | '/api/db'
+    | '/api/pulse'
     | '/api/realtime'
     | '/api/test-llm'
     | '/api/test-mcp'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiDbRoute: typeof ApiDbRoute
+  ApiPulseRoute: typeof ApiPulseRoute
   ApiRealtimeRoute: typeof ApiRealtimeRoute
   ApiTestLlmRoute: typeof ApiTestLlmRoute
   ApiTestMcpRoute: typeof ApiTestMcpRoute
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/api/realtime'
       fullPath: '/api/realtime'
       preLoaderRoute: typeof ApiRealtimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pulse': {
+      id: '/api/pulse'
+      path: '/api/pulse'
+      fullPath: '/api/pulse'
+      preLoaderRoute: typeof ApiPulseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/db': {
@@ -360,6 +380,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiDbRoute: ApiDbRoute,
+  ApiPulseRoute: ApiPulseRoute,
   ApiRealtimeRoute: ApiRealtimeRoute,
   ApiTestLlmRoute: ApiTestLlmRoute,
   ApiTestMcpRoute: ApiTestMcpRoute,
