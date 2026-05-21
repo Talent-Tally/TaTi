@@ -32,6 +32,14 @@ type ChatAttachment = {
   data: string;
 };
 
+type ChatDbMessage = {
+  role: "user" | "assistant" | "tool" | "system";
+  content: string;
+  tool_calls?: unknown;
+  tool_call_id?: string | null;
+  tool_name?: string | null;
+};
+
 type SseEvent =
   | { type: "token"; content: string }
   | { type: "tool_call_start"; id: string; name: string; serverName: string; arguments: unknown }
@@ -176,6 +184,15 @@ function compactToolsForAnthropic(tools: LlmTool[]): LlmTool[] {
 
 function sseLine(event: SseEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
+}
+
+const DISPLAY_ATTACHMENTS_MARKER = "tati-display-attachments";
+const DISPLAY_ATTACHMENTS_REGEX = new RegExp(
+  `\\n?\\n?<!-- ${DISPLAY_ATTACHMENTS_MARKER}:([^>]+) -->`,
+);
+
+function stripDisplayAttachmentMetadata(content: string): string {
+  return content.replace(DISPLAY_ATTACHMENTS_REGEX, "").trim();
 }
 
 function lastUserText(messages: LlmMessage[]): string {
@@ -385,9 +402,13 @@ export const Route = createFileRoute("/api/chat")({
           .select("*")
           .eq("conversation_id", conversationId)
           .order("created_at", { ascending: true });
+        const promptDbMessages = ((dbMessages ?? []) as ChatDbMessage[]).map((message) => ({
+          ...message,
+          content: stripDisplayAttachmentMetadata(message.content),
+        }));
 
         const abortSignal = request.signal;
-        const mcpScopeIds = resolveMcpScope(filteredServers, dbMessages);
+        const mcpScopeIds = resolveMcpScope(filteredServers, promptDbMessages);
         const serversToConnect = mcpScopeIds
           ? filteredServers.filter((s) => mcpScopeIds.has(s.id))
           : filteredServers;
@@ -511,7 +532,7 @@ export const Route = createFileRoute("/api/chat")({
                 role: "system",
                 content: systemContent,
               });
-              for (const m of dbMessages ?? []) {
+              for (const m of promptDbMessages) {
                 if (m.role === "tool") {
                   messages.push({
                     role: "tool",

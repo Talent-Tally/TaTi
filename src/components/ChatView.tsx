@@ -18,6 +18,11 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  getMessageAttachments,
+  saveMessageAttachments,
+  type StoredChatAttachment,
+} from "@/lib/chat-attachment-store";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -38,9 +43,12 @@ interface DisplayItem {
   id: string;
   role?: "user" | "assistant";
   content?: string;
+  attachments?: DisplayAttachment[];
   toolCall?: ToolCallDisplay;
   streaming?: boolean;
 }
+
+type DisplayAttachment = StoredChatAttachment;
 
 type ToolCallMeta = {
   id: string;
@@ -111,6 +119,71 @@ type CaptureControllerConstructor = new () => CaptureControllerLike;
 type CaptureWindow = Window & {
   CaptureController?: CaptureControllerConstructor;
 };
+
+const CONTEXT_BLOCK_REGEX = /\n\nContexte joint:\n(?:- [^\n]+(?:\n|$))+/g;
+
+function displayAttachmentSrc(attachment: DisplayAttachment) {
+  return `data:${attachment.mediaType};base64,${attachment.data}`;
+}
+
+function userVisibleContent(content: string) {
+  return content.replace(CONTEXT_BLOCK_REGEX, "").trim();
+}
+
+function compressImageForDisplay(
+  data: string,
+  mediaType: string,
+): Promise<DisplayAttachment | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxWidth = 960;
+      const scale = Math.min(1, maxWidth / Math.max(img.width, 1));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d")?.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const compressed = dataUrl.split(",")[1] ?? "";
+      if (!compressed) {
+        resolve({ type: "image", name: "capture-ecran.jpg", mediaType, data });
+        return;
+      }
+      resolve({
+        type: "image",
+        name: "capture-ecran.jpg",
+        mediaType: "image/jpeg",
+        data: compressed,
+      });
+    };
+    img.onerror = () => resolve({ type: "image", name: "capture-ecran.png", mediaType, data });
+    img.src = `data:${mediaType};base64,${data}`;
+  });
+}
+
+async function buildDisplayAttachments(
+  attachments: ComposerAttachment[],
+): Promise<DisplayAttachment[]> {
+  const screenshots = attachments.filter(
+    (attachment) => attachment.type === "screenshot" && attachment.data,
+  );
+  const built = await Promise.all(
+    screenshots.map(async (attachment) => {
+      const compressed = await compressImageForDisplay(attachment.data, attachment.mediaType);
+      return (
+        compressed ?? {
+          type: "image" as const,
+          name: attachment.name,
+          mediaType: attachment.mediaType,
+          data: attachment.data,
+        }
+      );
+    }),
+  );
+  return built;
+}
 
 export function ChatView({ conversationId }: { conversationId: string }) {
   const [items, setItems] = useState<DisplayItem[]>([]);
@@ -344,12 +417,10 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   };
 
   const send = async () => {
-    const attachmentText =
-      attachments.length > 0
-        ? `\n\nContexte joint:\n${attachments.map((a) => `- ${a.summary}`).join("\n")}`
-        : "";
-    const text = `${input.trim()}${attachmentText}`.trim();
-    if (!text || streaming) return;
+    const pendingAttachments = attachments;
+    const userText = input.trim();
+    if ((!userText && pendingAttachments.length === 0) || streaming) return;
+    const displayAttachments = await buildDisplayAttachments(pendingAttachments);
     setError(null);
     setInput("");
     setAttachments((prev) => {
@@ -363,7 +434,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     // Persist user message
     const { data: userMsg } = await supabase
       .from("messages")
-      .insert({ conversation_id: conversationId, role: "user", content: text })
+      .insert({ conversation_id: conversationId, role: "user", content: userText })
       .select()
       .single();
 
@@ -374,16 +445,29 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       .eq("conversation_id", conversationId)
       .eq("role", "user");
     if (count === 1) {
+      const titleText =
+        userText ||
+        pendingAttachments.map((attachment) => attachment.name).join(", ") ||
+        "Message avec pièce jointe";
       await supabase
         .from("conversations")
-        .update({ title: text.slice(0, 60) })
+        .update({ title: titleText.slice(0, 60) })
         .eq("id", conversationId);
     }
 
     if (userMsg) {
+      if (displayAttachments.length > 0) {
+        saveMessageAttachments(userMsg.id, displayAttachments);
+      }
       setItems((prev) => [
         ...prev,
-        { type: "message", id: userMsg.id, role: "user", content: text },
+        {
+          type: "message",
+          id: userMsg.id,
+          role: "user",
+          content: userText,
+          attachments: displayAttachments,
+        },
       ]);
     }
 
@@ -404,7 +488,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversationId,
-          attachments: attachments.map(({ type, name, mediaType, data }) => ({
+          attachments: pendingAttachments.map(({ type, name, mediaType, data }) => ({
             type,
             name,
             mediaType,
@@ -546,6 +630,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                 key={it.id}
                 role={it.role!}
                 content={it.content ?? ""}
+                attachments={it.attachments}
                 streaming={it.streaming}
                 userProfile={
                   auth.user
@@ -738,11 +823,13 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 function MessageBubble({
   role,
   content,
+  attachments = [],
   streaming,
   userProfile,
 }: {
   role: "user" | "assistant";
   content: string;
+  attachments?: DisplayAttachment[];
   streaming?: boolean;
   userProfile?: {
     firstName?: string;
@@ -752,6 +839,7 @@ function MessageBubble({
   } | null;
 }) {
   const isUser = role === "user";
+  const [previewAttachment, setPreviewAttachment] = useState<DisplayAttachment | null>(null);
   const initials = isUser
     ? (
         `${userProfile?.firstName?.[0] ?? ""}${userProfile?.lastName?.[0] ?? ""}` ||
@@ -761,39 +849,109 @@ function MessageBubble({
   return (
     <div className={cn("flex min-w-0 gap-3", isUser && "flex-row-reverse")}>
       {isUser ? (
-        <Avatar className="h-7 w-7 shrink-0">
+        <Avatar className="mt-0.5 h-8 w-8 shrink-0 ring-1 ring-white/10">
           <AvatarImage src={userProfile?.avatarUrl ?? ""} alt="Profil utilisateur" />
-          <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-100">
+            {initials}
+          </AvatarFallback>
         </Avatar>
       ) : (
-        <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-xs font-medium bg-muted text-foreground">
-          <Bot className="h-3.5 w-3.5" />
+        <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900/80 text-zinc-200 ring-1 ring-white/10 dark:bg-zinc-900">
+          <Bot className="h-3.5 w-3.5 text-zinc-300" />
         </div>
       )}
       <div
         className={cn(
-          "max-w-[94%] min-w-0 rounded-lg px-3 py-2",
-          isUser ? "bg-primary text-primary-foreground" : "bg-muted/50 border border-border",
+          "min-w-0 text-[15px] leading-relaxed",
+          isUser
+            ? "max-w-[min(86%,34rem)] rounded-[1.35rem] rounded-br-md bg-zinc-800 px-4 py-3 text-zinc-50 shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_8px_22px_rgba(0,0,0,0.18)] dark:bg-[#303030]"
+            : "max-w-[min(92%,46rem)] rounded-2xl rounded-bl-md px-0 py-1 text-foreground shadow-none",
         )}
       >
+        {attachments.length > 0 && (
+          <div className="mb-2.5 grid gap-2">
+            {attachments.map((attachment, index) => (
+              <div
+                key={`${attachment.name}-${index}`}
+                className={cn(
+                  "group/image relative overflow-hidden rounded-2xl bg-black/10",
+                  isUser ? "border border-white/10" : "border border-white/10 dark:border-white/10",
+                )}
+              >
+                <button
+                  type="button"
+                  className="block transition-transform hover:scale-[1.01]"
+                  title="Agrandir l'image"
+                  onClick={() => setPreviewAttachment(attachment)}
+                >
+                  <img
+                    src={displayAttachmentSrc(attachment)}
+                    alt={attachment.name}
+                    className="max-h-80 w-full max-w-[420px] object-contain"
+                  />
+                </button>
+                <a
+                  href={displayAttachmentSrc(attachment)}
+                  download={attachment.name}
+                  className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover/image:opacity-100"
+                >
+                  Télécharger
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+        {previewAttachment && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Aperçu de l'image"
+            onClick={() => setPreviewAttachment(null)}
+          >
+            <img
+              src={displayAttachmentSrc(previewAttachment)}
+              alt={previewAttachment.name}
+              className="max-h-[92vh] max-w-[92vw] object-contain"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <a
+              href={displayAttachmentSrc(previewAttachment)}
+              download={previewAttachment.name}
+              className="absolute right-5 top-5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-white/25"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Télécharger
+            </a>
+          </div>
+        )}
         {content ? (
           isUser ? (
-            <div className="text-sm whitespace-pre-wrap">{content}</div>
+            <div className="whitespace-pre-wrap text-[15px] leading-relaxed">{content}</div>
           ) : (
             <Markdown>{content}</Markdown>
           )
         ) : streaming ? (
-          <div className="flex gap-1 py-1">
+          <div className="flex gap-1.5 py-0.5">
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "0ms" }}
             />
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "150ms" }}
             />
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "300ms" }}
             />
           </div>
@@ -807,7 +965,14 @@ function buildItemsFromDb(msgs: DbMessage[]): DisplayItem[] {
   const items: DisplayItem[] = [];
   for (const m of msgs) {
     if (m.role === "user") {
-      items.push({ type: "message", id: m.id, role: "user", content: m.content });
+      const storedAttachments = getMessageAttachments(m.id);
+      items.push({
+        type: "message",
+        id: m.id,
+        role: "user",
+        content: userVisibleContent(m.content),
+        attachments: storedAttachments,
+      });
     } else if (m.role === "assistant") {
       // First, render any tool_calls metadata (will be paired with subsequent tool messages)
       if (m.content) {
