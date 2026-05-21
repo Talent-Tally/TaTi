@@ -1,5 +1,5 @@
 export type StoredChatAttachment = {
-  type: "image";
+  type: "image" | "pdf" | "spreadsheet";
   name: string;
   mediaType: string;
   data: string;
@@ -29,7 +29,9 @@ export function getMessageAttachments(messageId: string): StoredChatAttachment[]
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
       (attachment): attachment is StoredChatAttachment =>
-        attachment?.type === "image" &&
+        (attachment?.type === "image" ||
+          attachment?.type === "pdf" ||
+          attachment?.type === "spreadsheet") &&
         typeof attachment.name === "string" &&
         typeof attachment.mediaType === "string" &&
         typeof attachment.data === "string" &&

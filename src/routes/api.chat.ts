@@ -26,7 +26,7 @@ interface ChatRequestBody {
 }
 
 type ChatAttachment = {
-  type: "pdf" | "screenshot";
+  type: "pdf" | "screenshot" | "image" | "spreadsheet";
   name: string;
   mediaType: string;
   data: string;
@@ -255,7 +255,10 @@ function validChatAttachments(value: unknown): ChatAttachment[] {
       if (!x || typeof x !== "object") return false;
       const a = x as Record<string, unknown>;
       return (
-        (a.type === "pdf" || a.type === "screenshot") &&
+        (a.type === "pdf" ||
+          a.type === "screenshot" ||
+          a.type === "image" ||
+          a.type === "spreadsheet") &&
         typeof a.name === "string" &&
         typeof a.mediaType === "string" &&
         typeof a.data === "string" &&
@@ -267,12 +270,20 @@ function validChatAttachments(value: unknown): ChatAttachment[] {
 }
 
 function attachmentParts(attachments: ChatAttachment[]): LlmContentPart[] {
-  return attachments.map((a) => ({
-    type: a.type === "pdf" ? "document" : "image",
-    mediaType: a.mediaType,
-    data: a.data,
-    name: a.name,
-  }));
+  return attachments.map((a) => {
+    if (a.type === "pdf") {
+      return { type: "document", mediaType: a.mediaType, data: a.data, name: a.name };
+    }
+    if (a.type === "spreadsheet") {
+      return {
+        type: "text",
+        text:
+          `Fichier Excel/tableur joint: ${a.name} (${a.mediaType}). ` +
+          "Le fichier est disponible dans l'interface pour ouverture/téléchargement, mais son contenu binaire n'est pas analysé nativement par ce provider.",
+      };
+    }
+    return { type: "image", mediaType: a.mediaType, data: a.data, name: a.name };
+  });
 }
 
 export const Route = createFileRoute("/api/chat")({
@@ -568,15 +579,26 @@ export const Route = createFileRoute("/api/chat")({
                     ...(toolCalls ? { toolCalls } : {}),
                   });
                 } else if (m.role === "user") {
-                  messages.push({ role: "user", content: m.content });
+                  const userContent = m.content.trim();
+                  if (userContent) {
+                    messages.push({ role: "user", content: userContent });
+                  } else if (
+                    requestAttachments.length > 0 &&
+                    m === promptDbMessages[promptDbMessages.length - 1]
+                  ) {
+                    messages.push({ role: "user", content: "Analyse les pièces jointes." });
+                  }
                 }
               }
               if (requestAttachments.length > 0) {
+                let attachedToUserMessage = false;
                 for (let i = messages.length - 1; i >= 0; i--) {
                   const msg = messages[i];
                   if (msg.role !== "user") continue;
                   const contentText =
-                    typeof msg.content === "string" ? msg.content : "Analyse les pièces jointes.";
+                    typeof msg.content === "string" && msg.content.trim()
+                      ? msg.content.trim()
+                      : "Analyse les pièces jointes.";
                   messages[i] = {
                     role: "user",
                     content: [
@@ -589,7 +611,20 @@ export const Route = createFileRoute("/api/chat")({
                       ...attachmentParts(requestAttachments),
                     ],
                   };
+                  attachedToUserMessage = true;
                   break;
+                }
+                if (!attachedToUserMessage) {
+                  messages.push({
+                    role: "user",
+                    content: [
+                      {
+                        type: "text",
+                        text: "Analyse les pièces jointes ci-dessous et réponds à la demande utilisateur en t'appuyant sur leur contenu.",
+                      },
+                      ...attachmentParts(requestAttachments),
+                    ],
+                  });
                 }
               }
 

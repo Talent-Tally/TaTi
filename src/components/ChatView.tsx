@@ -72,7 +72,7 @@ type ChatSseEvent =
 
 type ComposerAttachment = {
   id: string;
-  type: "pdf" | "screenshot";
+  type: "pdf" | "screenshot" | "image" | "spreadsheet";
   name: string;
   summary: string;
   mediaType: string;
@@ -126,6 +126,14 @@ function displayAttachmentSrc(attachment: DisplayAttachment) {
   return `data:${attachment.mediaType};base64,${attachment.data}`;
 }
 
+function isSpreadsheetMediaType(mediaType: string) {
+  return (
+    mediaType === "application/vnd.ms-excel" ||
+    mediaType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    mediaType === "text/csv"
+  );
+}
+
 function userVisibleContent(content: string) {
   return content.replace(CONTEXT_BLOCK_REGEX, "").trim();
 }
@@ -166,8 +174,25 @@ function compressImageForDisplay(
 async function buildDisplayAttachments(
   attachments: ComposerAttachment[],
 ): Promise<DisplayAttachment[]> {
+  const pdfs: DisplayAttachment[] = attachments
+    .filter((attachment) => attachment.type === "pdf" && attachment.data)
+    .map((attachment) => ({
+      type: "pdf",
+      name: attachment.name,
+      mediaType: attachment.mediaType,
+      data: attachment.data,
+    }));
+  const spreadsheets: DisplayAttachment[] = attachments
+    .filter((attachment) => attachment.type === "spreadsheet" && attachment.data)
+    .map((attachment) => ({
+      type: "spreadsheet",
+      name: attachment.name,
+      mediaType: attachment.mediaType,
+      data: attachment.data,
+    }));
   const screenshots = attachments.filter(
-    (attachment) => attachment.type === "screenshot" && attachment.data,
+    (attachment) =>
+      (attachment.type === "screenshot" || attachment.type === "image") && attachment.data,
   );
   const built = await Promise.all(
     screenshots.map(async (attachment) => {
@@ -182,7 +207,7 @@ async function buildDisplayAttachments(
       );
     }),
   );
-  return built;
+  return [...pdfs, ...spreadsheets, ...built];
 }
 
 function ChatBackground3d() {
@@ -248,6 +273,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const spreadsheetInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseTextRef = useRef("");
   const streamingMsgRef = useRef<{ id: string; text: string } | null>(null);
@@ -369,6 +396,83 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       setAttachMenuOpen(false);
     };
     reader.onerror = () => setError("Impossible de lire ce PDF.");
+    reader.readAsDataURL(file);
+  };
+
+  const onImagePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Sélectionne une image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Image trop volumineuse : limite actuelle 10 Mo.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      const data = dataUrl.split(",")[1] ?? "";
+      if (!data) {
+        setError("Impossible de lire cette image.");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "image",
+          name: file.name,
+          summary: `Image jointe: ${file.name}.`,
+          mediaType: file.type,
+          data,
+          previewUrl: dataUrl,
+        },
+      ]);
+      setAttachMenuOpen(false);
+    };
+    reader.onerror = () => setError("Impossible de lire cette image.");
+    reader.readAsDataURL(file);
+  };
+
+  const onSpreadsheetPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const allowed = isSpreadsheetMediaType(file.type) || /\.(xlsx|xls|csv)$/i.test(file.name);
+    if (!allowed) {
+      setError("Sélectionne un fichier Excel (.xlsx, .xls) ou CSV.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Fichier Excel trop volumineux : limite actuelle 10 Mo.");
+      return;
+    }
+    const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      const data = dataUrl.split(",")[1] ?? "";
+      if (!data) {
+        setError("Impossible de lire ce fichier Excel.");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "spreadsheet",
+          name: file.name,
+          summary: `Fichier tableur joint: ${file.name} (${sizeMb} Mo).`,
+          mediaType: file.type || "application/octet-stream",
+          data,
+        },
+      ]);
+      setAttachMenuOpen(false);
+    };
+    reader.onerror = () => setError("Impossible de lire ce fichier Excel.");
     reader.readAsDataURL(file);
   };
 
@@ -744,6 +848,22 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                   <button
                     type="button"
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <Camera className="h-4 w-4 text-violet-300" />
+                    <span>Insérer une image</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={() => spreadsheetInputRef.current?.click()}
+                  >
+                    <FileText className="h-4 w-4 text-emerald-300" />
+                    <span>Insérer un Excel</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
                     onClick={captureScreen}
                   >
                     <Camera className="h-4 w-4 text-cyan-300" />
@@ -757,6 +877,20 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                 accept="application/pdf"
                 className="hidden"
                 onChange={onPdfPicked}
+              />
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onImagePicked}
+              />
+              <input
+                ref={spreadsheetInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                className="hidden"
+                onChange={onSpreadsheetPicked}
               />
 
               <Textarea
@@ -824,7 +958,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                       attachment.type === "pdf" && "rounded-full px-2.5 py-1.5",
                     )}
                   >
-                    {attachment.type === "screenshot" && attachment.previewUrl ? (
+                    {(attachment.type === "screenshot" || attachment.type === "image") &&
+                    attachment.previewUrl ? (
                       <img
                         src={attachment.previewUrl}
                         alt={attachment.name}
@@ -832,6 +967,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                       />
                     ) : attachment.type === "pdf" ? (
                       <FileText className="h-3.5 w-3.5 shrink-0 text-red-300" />
+                    ) : attachment.type === "spreadsheet" ? (
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
                     ) : (
                       <Camera className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                     )}
@@ -924,25 +1061,64 @@ function MessageBubble({
                   isUser ? "border border-white/10" : "border border-white/10 dark:border-white/10",
                 )}
               >
-                <button
-                  type="button"
-                  className="block transition-transform hover:scale-[1.01]"
-                  title="Agrandir l'image"
-                  onClick={() => setPreviewAttachment(attachment)}
-                >
-                  <img
-                    src={displayAttachmentSrc(attachment)}
-                    alt={attachment.name}
-                    className="max-h-80 w-full max-w-[420px] object-contain"
-                  />
-                </button>
-                <a
-                  href={displayAttachmentSrc(attachment)}
-                  download={attachment.name}
-                  className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover/image:opacity-100"
-                >
-                  Télécharger
-                </a>
+                {attachment.type === "image" ? (
+                  <>
+                    <button
+                      type="button"
+                      className="block transition-transform hover:scale-[1.01]"
+                      title="Agrandir l'image"
+                      onClick={() => setPreviewAttachment(attachment)}
+                    >
+                      <img
+                        src={displayAttachmentSrc(attachment)}
+                        alt={attachment.name}
+                        className="max-h-80 w-full max-w-[420px] object-contain"
+                      />
+                    </button>
+                    <a
+                      href={displayAttachmentSrc(attachment)}
+                      download={attachment.name}
+                      className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover/image:opacity-100"
+                    >
+                      Télécharger
+                    </a>
+                  </>
+                ) : (
+                  <div className="flex min-w-[260px] max-w-[420px] items-center gap-3 p-3">
+                    <div
+                      className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
+                        attachment.type === "spreadsheet"
+                          ? "bg-emerald-500/15 text-emerald-200"
+                          : "bg-red-500/15 text-red-200",
+                      )}
+                    >
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{attachment.name}</div>
+                      <div className="text-xs text-white/60">
+                        {attachment.type === "spreadsheet" ? "Fichier Excel joint" : "PDF joint"}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                        onClick={() => setPreviewAttachment(attachment)}
+                      >
+                        Ouvrir
+                      </button>
+                      <a
+                        href={displayAttachmentSrc(attachment)}
+                        download={attachment.name}
+                        className="rounded-full bg-black/30 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-black/45"
+                      >
+                        Télécharger
+                      </a>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -952,15 +1128,40 @@ function MessageBubble({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
-            aria-label="Aperçu de l'image"
+            aria-label="Aperçu de la pièce jointe"
             onClick={() => setPreviewAttachment(null)}
           >
-            <img
-              src={displayAttachmentSrc(previewAttachment)}
-              alt={previewAttachment.name}
-              className="max-h-[92vh] max-w-[92vw] object-contain"
-              onClick={(e) => e.stopPropagation()}
-            />
+            {previewAttachment.type === "image" ? (
+              <img
+                src={displayAttachmentSrc(previewAttachment)}
+                alt={previewAttachment.name}
+                className="max-h-[92vh] max-w-[92vw] object-contain"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : previewAttachment.type === "pdf" ? (
+              <iframe
+                src={displayAttachmentSrc(previewAttachment)}
+                title={previewAttachment.name}
+                className="h-[92vh] w-[min(92vw,980px)] rounded-none border-0 bg-white"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <div
+                className="flex max-w-[520px] flex-col items-center gap-4 rounded-3xl bg-zinc-950/90 p-8 text-center text-white shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500/15 text-emerald-200">
+                  <FileText className="h-8 w-8" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">{previewAttachment.name}</h3>
+                  <p className="mt-1 text-sm text-white/65">
+                    Aperçu intégré non disponible pour les fichiers Excel. Tu peux le télécharger
+                    pour l’ouvrir dans ton tableur.
+                  </p>
+                </div>
+              </div>
+            )}
             <a
               href={displayAttachmentSrc(previewAttachment)}
               download={previewAttachment.name}
