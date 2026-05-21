@@ -1,5 +1,5 @@
 // Anthropic Claude adapter (Messages API, streaming SSE)
-import type { LlmAdapter } from "../types";
+import type { LlmAdapter, LlmContentPart } from "../types";
 
 export function createAnthropicAdapter(opts: { apiKey: string }): LlmAdapter {
   /** Garder un fil de conversation lisible (4 messages = quasi tout était oublié). */
@@ -17,12 +17,40 @@ export function createAnthropicAdapter(opts: { apiKey: string }): LlmAdapter {
 
   function normalizeContent(content: unknown, maxChars: number): unknown {
     if (typeof content === "string") return truncateText(content, maxChars);
+    if (Array.isArray(content)) return normalizeUserContentParts(content, maxChars);
     try {
       const json = JSON.stringify(content);
       return truncateText(json, maxChars);
     } catch {
       return truncateText(String(content ?? ""), maxChars);
     }
+  }
+
+  function normalizeUserContentParts(content: LlmContentPart[], maxChars: number): unknown[] {
+    return content.map((part) => {
+      if (part.type === "text") {
+        return { type: "text", text: truncateText(part.text, maxChars) };
+      }
+      if (part.type === "image") {
+        return {
+          type: "image",
+          source: {
+            type: "base64",
+            media_type: part.mediaType,
+            data: part.data,
+          },
+        };
+      }
+      return {
+        type: "document",
+        source: {
+          type: "base64",
+          media_type: part.mediaType,
+          data: part.data,
+        },
+        ...(part.name ? { title: part.name } : {}),
+      };
+    });
   }
 
   function normalizeToolInput(input: unknown): Record<string, unknown> {
@@ -118,6 +146,7 @@ export function createAnthropicAdapter(opts: { apiKey: string }): LlmAdapter {
           "Content-Type": "application/json",
           "x-api-key": opts.apiKey,
           "anthropic-version": "2023-06-01",
+          "anthropic-beta": "pdfs-2024-09-25",
         },
         body: JSON.stringify(payload),
         signal,
@@ -139,6 +168,7 @@ export function createAnthropicAdapter(opts: { apiKey: string }): LlmAdapter {
             "Content-Type": "application/json",
             "x-api-key": opts.apiKey,
             "anthropic-version": "2023-06-01",
+            "anthropic-beta": "pdfs-2024-09-25",
           },
           body: JSON.stringify(payload),
           signal,

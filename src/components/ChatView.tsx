@@ -5,7 +5,18 @@ import { ToolCallBubble, type ToolCallDisplay } from "@/components/ToolCallBubbl
 import { ConversationProviderSelector } from "@/components/ConversationProviderSelector";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Send, Bot, AlertTriangle, ArrowDown, Square } from "lucide-react";
+import {
+  ArrowUp,
+  Bot,
+  AlertTriangle,
+  ArrowDown,
+  Camera,
+  FileText,
+  Mic,
+  Plus,
+  Square,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -51,13 +62,70 @@ type ChatSseEvent =
   | { type: "tool_call_result"; id: string; result?: unknown; error?: string }
   | { type: "error"; message: string };
 
+type ComposerAttachment = {
+  id: string;
+  type: "pdf" | "screenshot";
+  name: string;
+  summary: string;
+  mediaType: string;
+  data: string;
+  previewUrl?: string;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+};
+
+type SpeechRecognitionEventLike = {
+  results: {
+    length: number;
+    [index: number]: {
+      isFinal: boolean;
+      [index: number]: {
+        transcript: string;
+      };
+    };
+  };
+};
+
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: SpeechRecognitionConstructor;
+  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+};
+
+type CaptureControllerLike = {
+  setFocusBehavior?: (behavior: "focus-captured-surface" | "no-focus-change") => void;
+};
+
+type CaptureControllerConstructor = new () => CaptureControllerLike;
+
+type CaptureWindow = Window & {
+  CaptureController?: CaptureControllerConstructor;
+};
+
 export function ChatView({ conversationId }: { conversationId: string }) {
   const [items, setItems] = useState<DisplayItem[]>([]);
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [listening, setListening] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceBaseTextRef = useRef("");
   const streamingMsgRef = useRef<{ id: string; text: string } | null>(null);
   const chatAbortRef = useRef<AbortController | null>(null);
   const auth = useAuth();
@@ -73,6 +141,13 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior });
+  };
+
+  const resizeComposer = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "40px";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
   // Load existing messages
@@ -100,6 +175,10 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     }
   }, [items, showScrollToBottom]);
 
+  useEffect(() => {
+    resizeComposer();
+  }, [input]);
+
   const onScroll = () => {
     setShowScrollToBottom(!isNearBottom());
   };
@@ -108,11 +187,177 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     chatAbortRef.current?.abort();
   };
 
+  const refocusComposer = () => {
+    window.focus();
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      scrollToBottom("smooth");
+    });
+  };
+
+  const refocusComposerRepeatedly = () => {
+    refocusComposer();
+    window.setTimeout(refocusComposer, 80);
+    window.setTimeout(refocusComposer, 250);
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachments((prev) => {
+      const found = prev.find((x) => x.id === id);
+      if (found?.previewUrl) URL.revokeObjectURL(found.previewUrl);
+      return prev.filter((x) => x.id !== id);
+    });
+    refocusComposer();
+  };
+
+  const onPdfPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      setError("Sélectionne un fichier PDF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("PDF trop volumineux : limite actuelle 10 Mo.");
+      return;
+    }
+    const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      const data = dataUrl.split(",")[1] ?? "";
+      if (!data) {
+        setError("Impossible de lire ce PDF.");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "pdf",
+          name: file.name,
+          summary: `PDF joint: ${file.name} (${sizeMb} Mo).`,
+          mediaType: file.type,
+          data,
+        },
+      ]);
+      setAttachMenuOpen(false);
+    };
+    reader.onerror = () => setError("Impossible de lire ce PDF.");
+    reader.readAsDataURL(file);
+  };
+
+  const captureScreen = async () => {
+    setAttachMenuOpen(false);
+    try {
+      const Controller = (window as CaptureWindow).CaptureController;
+      const controller = Controller ? new Controller() : undefined;
+      const displayMediaOptions: DisplayMediaStreamOptions = {
+        video: { displaySurface: "browser" },
+        audio: false,
+      };
+      if (controller) {
+        (
+          displayMediaOptions as DisplayMediaStreamOptions & { controller: CaptureControllerLike }
+        ).controller = controller;
+        try {
+          controller.setFocusBehavior?.("no-focus-change");
+        } catch {
+          /* Some browsers only allow setting this after permission is granted. */
+        }
+      }
+      const stream = await navigator.mediaDevices.getDisplayMedia(displayMediaOptions);
+      try {
+        controller?.setFocusBehavior?.("no-focus-change");
+      } catch {
+        /* Best effort: browsers may ignore focus behavior. */
+      }
+      const video = document.createElement("video");
+      video.srcObject = stream;
+      await video.play();
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      stream.getTracks().forEach((track) => track.stop());
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Capture impossible");
+      const previewUrl = URL.createObjectURL(blob);
+      const dataUrl = canvas.toDataURL("image/png");
+      const data = dataUrl.split(",")[1] ?? "";
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "screenshot",
+          name: "capture-ecran.png",
+          summary: "Capture d’écran jointe depuis un onglet/fenêtre sélectionné.",
+          mediaType: "image/png",
+          data,
+          previewUrl,
+        },
+      ]);
+      refocusComposerRepeatedly();
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "NotAllowedError") return;
+      setError(e instanceof Error ? e.message : "Capture d’écran impossible");
+    } finally {
+      refocusComposerRepeatedly();
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const SpeechRecognition =
+      (window as SpeechRecognitionWindow).SpeechRecognition ??
+      (window as SpeechRecognitionWindow).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError("La dictée vocale n’est pas supportée par ce navigateur.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "fr-FR";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    voiceBaseTextRef.current = input.trimEnd();
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0].transcript;
+      }
+      const base = voiceBaseTextRef.current;
+      setInput(`${base}${base ? " " : ""}${transcript}`.trimStart());
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      setError("La dictée vocale a échoué. Vérifie l’accès au micro.");
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  };
+
   const send = async () => {
-    const text = input.trim();
+    const attachmentText =
+      attachments.length > 0
+        ? `\n\nContexte joint:\n${attachments.map((a) => `- ${a.summary}`).join("\n")}`
+        : "";
+    const text = `${input.trim()}${attachmentText}`.trim();
     if (!text || streaming) return;
     setError(null);
     setInput("");
+    setAttachments((prev) => {
+      prev.forEach((a) => {
+        if (a.previewUrl) URL.revokeObjectURL(a.previewUrl);
+      });
+      return [];
+    });
     setStreaming(true);
 
     // Persist user message
@@ -157,7 +402,15 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId }),
+        body: JSON.stringify({
+          conversationId,
+          attachments: attachments.map(({ type, name, mediaType, data }) => ({
+            type,
+            name,
+            mediaType,
+            data,
+          })),
+        }),
         signal: ac.signal,
       });
       if (!res.ok || !res.body) throw new Error(`Chat failed: ${res.status}`);
@@ -263,14 +516,21 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   };
 
   return (
-    <div className="flex flex-col h-screen flex-1 min-w-0">
+    <div className="relative flex h-screen flex-1 flex-col overflow-hidden min-w-0">
       <div className="border-b border-border bg-background/80 backdrop-blur px-4 py-2">
         <div className="max-w-6xl mx-auto">
           <ConversationProviderSelector conversationId={conversationId} />
         </div>
       </div>
       <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
-        <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_30%)]" />
+          <div className="absolute left-1/2 top-8 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl animate-pulse" />
+          <div className="absolute right-[10%] top-1/4 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+          <div className="absolute -left-20 bottom-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.08] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] [transform:perspective(760px)_rotateX(62deg)_translateY(10%)] dark:opacity-[0.12]" />
+        </div>
+        <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6 pb-36 space-y-4">
           {items.length === 0 && (
             <div className="text-center text-muted-foreground py-20">
               <Bot className="h-10 w-10 mx-auto mb-3 opacity-30" />
@@ -311,7 +571,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           <Button
             type="button"
             size="icon"
-            className="absolute bottom-4 right-4 h-10 w-10 rounded-full shadow-lg"
+            className="absolute bottom-32 right-4 h-10 w-10 rounded-full shadow-lg"
             onClick={() => scrollToBottom("smooth")}
             aria-label="Aller en bas de la conversation"
           >
@@ -320,37 +580,155 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         )}
       </div>
 
-      <div className="border-t border-border bg-background/80 backdrop-blur">
-        <div className="max-w-6xl mx-auto p-3 flex gap-2 items-end">
-          <Textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKey}
-            placeholder="Pose ta question (Entrée pour envoyer, Shift+Entrée pour aller à la ligne)"
-            className="min-h-[48px] max-h-40 resize-none"
-            disabled={streaming}
-          />
-          {streaming ? (
-            <Button
-              type="button"
-              onClick={stopStreaming}
-              size="icon"
-              className="h-12 w-12 shrink-0"
-              aria-label="Arrêter la génération"
-            >
-              <Square className="h-4 w-4" />
-            </Button>
-          ) : (
-            <Button
-              onClick={send}
-              disabled={!input.trim()}
-              size="icon"
-              className="h-12 w-12 shrink-0"
-              aria-label="Envoyer"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
-          )}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-8">
+        <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center gap-3">
+          <div className="group relative w-full">
+            <div className="absolute -inset-1 rounded-[2rem] bg-gradient-to-r from-primary/15 via-violet-500/10 to-cyan-400/15 opacity-0 blur-xl transition-all duration-500 group-focus-within:opacity-100" />
+            <div className="relative flex min-h-[58px] items-center gap-3 rounded-[2rem] border border-border/70 bg-card/95 px-3 py-2 text-card-foreground shadow-2xl shadow-black/10 ring-1 ring-border/40 transition-all duration-300 focus-within:-translate-y-0.5 focus-within:border-primary/30 focus-within:shadow-primary/10 dark:border-white/10 dark:bg-zinc-950/90 dark:ring-white/5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-10 w-10 shrink-0 rounded-full text-muted-foreground transition-all duration-200 hover:bg-muted hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white",
+                  attachMenuOpen &&
+                    "rotate-45 bg-muted text-foreground dark:bg-white/10 dark:text-white",
+                )}
+                aria-label="Ajouter un contexte"
+                disabled={streaming}
+                onClick={() => setAttachMenuOpen((open) => !open)}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+              {attachMenuOpen && (
+                <div className="absolute bottom-[calc(100%+10px)] left-3 z-20 w-64 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5 text-sm text-zinc-950 shadow-2xl shadow-black/20 backdrop-blur dark:border-white/10 dark:bg-zinc-950/95 dark:text-white">
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={() => pdfInputRef.current?.click()}
+                  >
+                    <FileText className="h-4 w-4 text-red-300" />
+                    <span>Insérer un PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={captureScreen}
+                  >
+                    <Camera className="h-4 w-4 text-cyan-300" />
+                    <span>Capturer un onglet</span>
+                  </button>
+                </div>
+              )}
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={onPdfPicked}
+              />
+
+              <Textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKey}
+                placeholder="Pose ta question..."
+                rows={1}
+                className="max-h-40 min-h-10 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-2 text-[15px] leading-6 text-foreground shadow-none outline-none [scrollbar-color:hsl(var(--muted-foreground))_transparent] [scrollbar-width:thin] placeholder:text-muted-foreground focus-visible:ring-0 disabled:opacity-70 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 dark:[&::-webkit-scrollbar-thumb]:bg-white/25"
+                disabled={streaming}
+              />
+
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    "h-10 w-10 shrink-0 rounded-full text-muted-foreground transition-all duration-300 hover:bg-muted hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white",
+                    listening && "bg-red-500/20 text-red-200 ring-1 ring-red-300/40",
+                  )}
+                  aria-label={listening ? "Arrêter la dictée vocale" : "Dicter le message"}
+                  disabled={streaming}
+                  onClick={toggleVoiceInput}
+                >
+                  <Mic className={cn("h-4 w-4", listening && "animate-pulse")} />
+                </Button>
+                {streaming ? (
+                  <Button
+                    type="button"
+                    onClick={stopStreaming}
+                    size="icon"
+                    className="h-10 w-10 shrink-0 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-105 hover:bg-primary/90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100"
+                    aria-label="Arrêter la génération"
+                  >
+                    <Square className="h-4 w-4 fill-current" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={send}
+                    disabled={!input.trim() && attachments.length === 0}
+                    size="icon"
+                    className={cn(
+                      "h-10 w-10 shrink-0 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-300 hover:scale-105 hover:bg-primary/90 disabled:pointer-events-none dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100",
+                      input.trim() || attachments.length > 0
+                        ? "scale-100 opacity-100"
+                        : "scale-75 opacity-40",
+                    )}
+                    aria-label="Envoyer"
+                  >
+                    <ArrowUp className="h-4 w-4 stroke-[3]" />
+                  </Button>
+                )}
+              </div>
+            </div>
+            {attachments.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2 px-2">
+                {attachments.map((attachment) => (
+                  <div
+                    key={attachment.id}
+                    className={cn(
+                      "group/attachment relative z-10 flex max-w-[280px] items-center gap-2 rounded-2xl border border-border bg-card/95 p-1.5 pr-2 text-xs text-card-foreground shadow-lg shadow-black/10",
+                      attachment.type === "pdf" && "rounded-full px-2.5 py-1.5",
+                    )}
+                  >
+                    {attachment.type === "screenshot" && attachment.previewUrl ? (
+                      <img
+                        src={attachment.previewUrl}
+                        alt={attachment.name}
+                        className="h-9 w-12 rounded-xl object-cover ring-1 ring-white/10"
+                      />
+                    ) : attachment.type === "pdf" ? (
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-red-300" />
+                    ) : (
+                      <Camera className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                    )}
+                    <span className="truncate pr-1">{attachment.name}</span>
+                    <button
+                      type="button"
+                      className="relative z-20 ml-auto rounded-full bg-muted p-1 text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        removeAttachment(attachment.id);
+                      }}
+                      aria-label={`Retirer ${attachment.name}`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-[11px] text-muted-foreground/70">
+            Entrée pour envoyer, Shift + Entrée pour aller à la ligne.
+          </p>
         </div>
       </div>
     </div>

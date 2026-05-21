@@ -37,9 +37,14 @@ export interface LlmToolCall {
   arguments: Record<string, unknown>;
 }
 
+export type LlmContentPart =
+  | { type: "text"; text: string }
+  | { type: "image"; mediaType: string; data: string; name?: string }
+  | { type: "document"; mediaType: string; data: string; name?: string };
+
 export type LlmMessage =
   | { role: "system"; content: string }
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | LlmContentPart[] }
   | { role: "assistant"; content: string; toolCalls?: LlmToolCall[] }
   | { role: "tool"; content: string; toolCallId: string; toolName?: string };
 

@@ -3,7 +3,13 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { mcpInitialize, mcpListTools, mcpCallTool } from "@/lib/mcp-client";
 import { encodeToolName, decodeToolName, shortServerId } from "@/lib/tool-naming";
 import { getAdapter } from "@/lib/llm/factory";
-import type { LlmMessage, LlmTool, LlmToolCall, LlmProviderConfig } from "@/lib/llm/types";
+import type {
+  LlmContentPart,
+  LlmMessage,
+  LlmProviderConfig,
+  LlmTool,
+  LlmToolCall,
+} from "@/lib/llm/types";
 import { getUserFromRequest, isAuthRequired } from "@/lib/auth.server";
 import { pool } from "@/lib/db.server";
 import { formatMcpScopeSystemHint, resolveMcpScope } from "@/lib/mcp-scope";
@@ -16,7 +22,15 @@ const corsHeaders = {
 
 interface ChatRequestBody {
   conversationId: string;
+  attachments?: ChatAttachment[];
 }
+
+type ChatAttachment = {
+  type: "pdf" | "screenshot";
+  name: string;
+  mediaType: string;
+  data: string;
+};
 
 type SseEvent =
   | { type: "token"; content: string }
@@ -167,7 +181,13 @@ function sseLine(event: SseEvent): string {
 function lastUserText(messages: LlmMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
-    if (m.role === "user") return m.content;
+    if (m.role === "user") {
+      if (typeof m.content === "string") return m.content;
+      return m.content
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join("\n");
+    }
   }
   return "";
 }
@@ -211,6 +231,33 @@ function toolCallSignature(tc: LlmToolCall): string {
   return `${tc.name}::${stableStringify(tc.arguments ?? {})}`;
 }
 
+function validChatAttachments(value: unknown): ChatAttachment[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((x): x is ChatAttachment => {
+      if (!x || typeof x !== "object") return false;
+      const a = x as Record<string, unknown>;
+      return (
+        (a.type === "pdf" || a.type === "screenshot") &&
+        typeof a.name === "string" &&
+        typeof a.mediaType === "string" &&
+        typeof a.data === "string" &&
+        a.data.length > 0 &&
+        a.data.length <= 15_000_000
+      );
+    })
+    .slice(0, 4);
+}
+
+function attachmentParts(attachments: ChatAttachment[]): LlmContentPart[] {
+  return attachments.map((a) => ({
+    type: a.type === "pdf" ? "document" : "image",
+    mediaType: a.mediaType,
+    data: a.data,
+    name: a.name,
+  }));
+}
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
@@ -236,6 +283,7 @@ export const Route = createFileRoute("/api/chat")({
         }
 
         const { conversationId } = body;
+        const requestAttachments = validChatAttachments(body.attachments);
         if (!conversationId || typeof conversationId !== "string") {
           return new Response(JSON.stringify({ error: "conversationId required" }), {
             status: 400,
@@ -500,6 +548,27 @@ export const Route = createFileRoute("/api/chat")({
                   });
                 } else if (m.role === "user") {
                   messages.push({ role: "user", content: m.content });
+                }
+              }
+              if (requestAttachments.length > 0) {
+                for (let i = messages.length - 1; i >= 0; i--) {
+                  const msg = messages[i];
+                  if (msg.role !== "user") continue;
+                  const contentText =
+                    typeof msg.content === "string" ? msg.content : "Analyse les pièces jointes.";
+                  messages[i] = {
+                    role: "user",
+                    content: [
+                      {
+                        type: "text",
+                        text:
+                          contentText +
+                          "\n\nAnalyse les pièces jointes ci-dessous et réponds à la demande utilisateur en t'appuyant sur leur contenu.",
+                      },
+                      ...attachmentParts(requestAttachments),
+                    ],
+                  };
+                  break;
                 }
               }
 
