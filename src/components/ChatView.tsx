@@ -185,6 +185,57 @@ async function buildDisplayAttachments(
   return built;
 }
 
+function ChatBackground3d() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <style>
+        {`
+          @keyframes tati-orb-a {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            45% { transform: translate3d(12%, 9%, 0) scale(1.18); }
+            72% { transform: translate3d(-7%, 15%, 0) scale(0.94); }
+          }
+          @keyframes tati-orb-b {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(-14%, 8%, 0) scale(1.12); }
+            78% { transform: translate3d(8%, -10%, 0) scale(0.96); }
+          }
+          @keyframes tati-orb-c {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            42% { transform: translate3d(18%, -12%, 0) scale(1.16); }
+            76% { transform: translate3d(5%, 12%, 0) scale(0.9); }
+          }
+          @keyframes tati-grid-drift {
+            0%, 100% { transform: perspective(760px) rotateX(62deg) translate3d(0, 10%, 0); }
+            50% { transform: perspective(760px) rotateX(62deg) translate3d(-2%, 13%, 0); }
+          }
+        `}
+      </style>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.12),transparent_34%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.1),transparent_32%),linear-gradient(180deg,transparent,rgba(0,0,0,0.02))] dark:bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_34%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_32%),linear-gradient(180deg,transparent,rgba(0,0,0,0.22))]" />
+      <div
+        className="absolute left-[42%] top-24 h-80 w-80 rounded-full bg-primary/12 blur-3xl dark:bg-primary/10"
+        style={{ animation: "tati-orb-a 18s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute right-[7%] top-[24%] h-72 w-72 rounded-full bg-cyan-400/14 blur-3xl dark:bg-cyan-400/10"
+        style={{ animation: "tati-orb-b 22s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute -left-24 bottom-10 h-80 w-80 rounded-full bg-violet-500/14 blur-3xl dark:bg-violet-500/10"
+        style={{ animation: "tati-orb-c 26s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute left-[12%] top-[48%] h-56 w-56 rounded-full bg-amber-300/12 blur-3xl dark:bg-amber-300/8"
+        style={{ animation: "tati-orb-b 28s ease-in-out infinite reverse" }}
+      />
+      <div
+        className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.07] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] dark:opacity-[0.12]"
+        style={{ animation: "tati-grid-drift 18s ease-in-out infinite" }}
+      />
+    </div>
+  );
+}
+
 export function ChatView({ conversationId }: { conversationId: string }) {
   const [items, setItems] = useState<DisplayItem[]>([]);
   const [input, setInput] = useState("");
@@ -207,7 +258,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     const el = scrollRef.current;
     if (!el) return true;
     const distanceFromBottom = el.scrollHeight - (el.scrollTop + el.clientHeight);
-    return distanceFromBottom < 140;
+    return distanceFromBottom < 48;
   };
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
@@ -601,19 +652,13 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 
   return (
     <div className="relative flex h-screen flex-1 flex-col overflow-hidden min-w-0">
-      <div className="border-b border-border bg-background/80 backdrop-blur px-4 py-2">
+      <ChatBackground3d />
+      <div className="relative z-30 border-b border-border bg-background/80 backdrop-blur px-4 py-2">
         <div className="max-w-6xl mx-auto">
           <ConversationProviderSelector conversationId={conversationId} />
         </div>
       </div>
-      <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_30%)]" />
-          <div className="absolute left-1/2 top-8 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl animate-pulse" />
-          <div className="absolute right-[10%] top-1/4 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
-          <div className="absolute -left-20 bottom-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.08] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] [transform:perspective(760px)_rotateX(62deg)_translateY(10%)] dark:opacity-[0.12]" />
-        </div>
+      <div ref={scrollRef} onScroll={onScroll} className="relative z-10 flex-1 overflow-y-auto">
         <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6 pb-36 space-y-4">
           {items.length === 0 && (
             <div className="text-center text-muted-foreground py-20">
@@ -652,18 +697,19 @@ export function ChatView({ conversationId }: { conversationId: string }) {
             </div>
           )}
         </div>
-        {showScrollToBottom && (
-          <Button
-            type="button"
-            size="icon"
-            className="absolute bottom-32 right-4 h-10 w-10 rounded-full shadow-lg"
-            onClick={() => scrollToBottom("smooth")}
-            aria-label="Aller en bas de la conversation"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </Button>
-        )}
       </div>
+
+      {showScrollToBottom && (
+        <Button
+          type="button"
+          size="icon"
+          className="absolute bottom-24 right-5 z-30 h-11 w-11 rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90"
+          onClick={() => scrollToBottom("smooth")}
+          aria-label="Aller en bas de la conversation"
+        >
+          <ArrowDown className="h-4 w-4" />
+        </Button>
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-8">
         <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center gap-3">
