@@ -1,5 +1,12 @@
 // OpenAI-compatible adapter (works for OpenAI, Mistral, and any OpenAI-compatible API)
-import type { LlmAdapter, LlmMessage, LlmStreamChunk, LlmTool, LlmToolCall } from "../types";
+import type {
+  LlmAdapter,
+  LlmContentPart,
+  LlmMessage,
+  LlmStreamChunk,
+  LlmTool,
+  LlmToolCall,
+} from "../types";
 
 /**
  * Certains modèles OpenAI (ex. gpt-5) n'acceptent que la température par défaut (1) :
@@ -75,6 +82,25 @@ export function sanitizeOpenAiMessageChain(messages: LlmMessage[]): LlmMessage[]
   return out;
 }
 
+function openAiUserContent(content: string | LlmContentPart[]) {
+  if (typeof content === "string") return content;
+  return content.map((part) => {
+    if (part.type === "text") return { type: "text" as const, text: part.text };
+    if (part.type === "image") {
+      return {
+        type: "image_url" as const,
+        image_url: { url: `data:${part.mediaType};base64,${part.data}` },
+      };
+    }
+    return {
+      type: "text" as const,
+      text:
+        `Document joint (${part.name ?? part.mediaType}) non transmis au provider OpenAI-compatible. ` +
+        "Utilise un provider Anthropic pour l'analyse PDF native, ou colle le texte du PDF.",
+    };
+  });
+}
+
 export function createOpenAiAdapter(opts: {
   baseUrl: string; // e.g. https://api.openai.com/v1
   apiKey: string;
@@ -110,6 +136,9 @@ export function createOpenAiAdapter(opts: {
                 role: "assistant" as const,
                 content: m.content,
               };
+        }
+        if (m.role === "user") {
+          return { role: "user" as const, content: openAiUserContent(m.content) };
         }
         return { role: m.role, content: m.content };
       });

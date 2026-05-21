@@ -1,5 +1,25 @@
 // Ollama adapter (native /api/chat with NDJSON streaming)
-import type { LlmAdapter } from "../types";
+import type { LlmAdapter, LlmContentPart } from "../types";
+
+function ollamaUserMessage(content: string | LlmContentPart[]) {
+  if (typeof content === "string") return { role: "user" as const, content };
+  const text = content
+    .map((part) => {
+      if (part.type === "text") return part.text;
+      if (part.type === "document") {
+        return `[Document joint non analyse nativement par Ollama: ${part.name ?? part.mediaType}]`;
+      }
+      return "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+  const images = content.filter((part) => part.type === "image").map((part) => part.data);
+  return {
+    role: "user" as const,
+    content: text || "Analyse l'image jointe.",
+    ...(images.length ? { images } : {}),
+  };
+}
 
 export function createOllamaAdapter(opts: { baseUrl: string }): LlmAdapter {
   return {
@@ -23,6 +43,7 @@ export function createOllamaAdapter(opts: { baseUrl: string }): LlmAdapter {
             })),
           };
         }
+        if (m.role === "user") return ollamaUserMessage(m.content);
         return { role: m.role, content: m.content };
       });
 

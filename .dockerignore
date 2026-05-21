@@ -1,4 +1,7 @@
 node_modules
+# Core dumps (crash mémoire — ~1 Go, fait timeout le build Docker)
+core
+core.*
 .output
 dist
 .git
