@@ -129,6 +129,27 @@ CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
   ON public.messages(conversation_id, created_at);
 
 -- ---------------------------------------------------------------------------
+-- connector_health_checks
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.connector_health_checks (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  connector_type TEXT NOT NULL CHECK (connector_type IN ('mcp', 'llm')),
+  connector_id   UUID NOT NULL,
+  name           TEXT NOT NULL,
+  status         TEXT NOT NULL CHECK (status IN ('connected', 'idle', 'slow', 'failed')),
+  ok             BOOLEAN NOT NULL DEFAULT false,
+  latency_ms     INTEGER,
+  error_message  TEXT,
+  metadata       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  checked_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  user_id        UUID REFERENCES public.users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_connector_health_checks_lookup
+  ON public.connector_health_checks(connector_type, connector_id, checked_at DESC);
+CREATE INDEX IF NOT EXISTS idx_connector_health_checks_user
+  ON public.connector_health_checks(user_id, checked_at DESC);
+
+-- ---------------------------------------------------------------------------
 -- Singleton row pour app_settings
 -- ---------------------------------------------------------------------------
 INSERT INTO public.app_settings (id) VALUES (1)

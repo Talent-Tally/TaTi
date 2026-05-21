@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { AuthLoginCard } from "@/components/AuthLoginCard";
 import { UserManagementSettings } from "@/components/settings/UserManagementSettings";
 import { AccountSettings } from "@/components/settings/AccountSettings";
+import { PulseSettings } from "@/components/settings/PulseSettings";
 import { useSidebarVisibility } from "@/hooks/use-sidebar-visibility";
 
 function SettingsBackground() {
@@ -159,6 +160,14 @@ function SettingsPage() {
                             Utilisateurs
                           </TabsTrigger>
                         )}
+                        {(!auth.authRequired || auth.user?.role === "admin") && (
+                          <TabsTrigger
+                            value="pulse"
+                            className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                          >
+                            Pulse
+                          </TabsTrigger>
+                        )}
                         <TabsTrigger
                           value="guide"
                           className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
@@ -189,6 +198,11 @@ function SettingsPage() {
                       {auth.authRequired && auth.user?.role === "admin" && (
                         <TabsContent value="users" className="mt-4">
                           <UserManagementSettings />
+                        </TabsContent>
+                      )}
+                      {(!auth.authRequired || auth.user?.role === "admin") && (
+                        <TabsContent value="pulse" className="mt-4">
+                          <PulseSettings />
                         </TabsContent>
                       )}
                       <TabsContent value="guide" className="mt-4">
