@@ -154,7 +154,7 @@ export function LlmProvidersSettings() {
               <button
                 key={k.value}
                 onClick={() => addProvider(k.value)}
-                className="text-left p-3 rounded-md border border-border hover:border-primary hover:bg-muted/40 transition"
+                className="rounded-2xl border border-border/60 bg-background/40 p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary/5 dark:border-white/10 dark:bg-black/20 dark:hover:bg-white/10"
               >
                 <div className="font-medium text-sm">{k.label}</div>
                 <div className="text-xs text-muted-foreground mt-0.5">{k.description}</div>

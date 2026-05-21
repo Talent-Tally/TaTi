@@ -18,6 +18,11 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  getMessageAttachments,
+  saveMessageAttachments,
+  type StoredChatAttachment,
+} from "@/lib/chat-attachment-store";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -38,9 +43,12 @@ interface DisplayItem {
   id: string;
   role?: "user" | "assistant";
   content?: string;
+  attachments?: DisplayAttachment[];
   toolCall?: ToolCallDisplay;
   streaming?: boolean;
 }
+
+type DisplayAttachment = StoredChatAttachment;
 
 type ToolCallMeta = {
   id: string;
@@ -64,7 +72,7 @@ type ChatSseEvent =
 
 type ComposerAttachment = {
   id: string;
-  type: "pdf" | "screenshot";
+  type: "pdf" | "screenshot" | "image" | "spreadsheet";
   name: string;
   summary: string;
   mediaType: string;
@@ -112,6 +120,147 @@ type CaptureWindow = Window & {
   CaptureController?: CaptureControllerConstructor;
 };
 
+const CONTEXT_BLOCK_REGEX = /\n\nContexte joint:\n(?:- [^\n]+(?:\n|$))+/g;
+
+function displayAttachmentSrc(attachment: DisplayAttachment) {
+  return `data:${attachment.mediaType};base64,${attachment.data}`;
+}
+
+function isSpreadsheetMediaType(mediaType: string) {
+  return (
+    mediaType === "application/vnd.ms-excel" ||
+    mediaType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    mediaType === "text/csv"
+  );
+}
+
+function userVisibleContent(content: string) {
+  return content.replace(CONTEXT_BLOCK_REGEX, "").trim();
+}
+
+function compressImageForDisplay(
+  data: string,
+  mediaType: string,
+): Promise<DisplayAttachment | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxWidth = 960;
+      const scale = Math.min(1, maxWidth / Math.max(img.width, 1));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d")?.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const compressed = dataUrl.split(",")[1] ?? "";
+      if (!compressed) {
+        resolve({ type: "image", name: "capture-ecran.jpg", mediaType, data });
+        return;
+      }
+      resolve({
+        type: "image",
+        name: "capture-ecran.jpg",
+        mediaType: "image/jpeg",
+        data: compressed,
+      });
+    };
+    img.onerror = () => resolve({ type: "image", name: "capture-ecran.png", mediaType, data });
+    img.src = `data:${mediaType};base64,${data}`;
+  });
+}
+
+async function buildDisplayAttachments(
+  attachments: ComposerAttachment[],
+): Promise<DisplayAttachment[]> {
+  const pdfs: DisplayAttachment[] = attachments
+    .filter((attachment) => attachment.type === "pdf" && attachment.data)
+    .map((attachment) => ({
+      type: "pdf",
+      name: attachment.name,
+      mediaType: attachment.mediaType,
+      data: attachment.data,
+    }));
+  const spreadsheets: DisplayAttachment[] = attachments
+    .filter((attachment) => attachment.type === "spreadsheet" && attachment.data)
+    .map((attachment) => ({
+      type: "spreadsheet",
+      name: attachment.name,
+      mediaType: attachment.mediaType,
+      data: attachment.data,
+    }));
+  const screenshots = attachments.filter(
+    (attachment) =>
+      (attachment.type === "screenshot" || attachment.type === "image") && attachment.data,
+  );
+  const built = await Promise.all(
+    screenshots.map(async (attachment) => {
+      const compressed = await compressImageForDisplay(attachment.data, attachment.mediaType);
+      return (
+        compressed ?? {
+          type: "image" as const,
+          name: attachment.name,
+          mediaType: attachment.mediaType,
+          data: attachment.data,
+        }
+      );
+    }),
+  );
+  return [...pdfs, ...spreadsheets, ...built];
+}
+
+function ChatBackground3d() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <style>
+        {`
+          @keyframes tati-orb-a {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            45% { transform: translate3d(12%, 9%, 0) scale(1.18); }
+            72% { transform: translate3d(-7%, 15%, 0) scale(0.94); }
+          }
+          @keyframes tati-orb-b {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(-14%, 8%, 0) scale(1.12); }
+            78% { transform: translate3d(8%, -10%, 0) scale(0.96); }
+          }
+          @keyframes tati-orb-c {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            42% { transform: translate3d(18%, -12%, 0) scale(1.16); }
+            76% { transform: translate3d(5%, 12%, 0) scale(0.9); }
+          }
+          @keyframes tati-grid-drift {
+            0%, 100% { transform: perspective(760px) rotateX(62deg) translate3d(0, 10%, 0); }
+            50% { transform: perspective(760px) rotateX(62deg) translate3d(-2%, 13%, 0); }
+          }
+        `}
+      </style>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(99,102,241,0.14),transparent_28%),radial-gradient(circle_at_78%_34%,rgba(34,211,238,0.12),transparent_26%),radial-gradient(circle_at_28%_72%,rgba(168,85,247,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.72),rgba(255,255,255,0.36))] dark:bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.24),transparent_36%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.2),transparent_34%),radial-gradient(circle_at_48%_62%,rgba(168,85,247,0.18),transparent_38%),linear-gradient(180deg,transparent,rgba(0,0,0,0.28))]" />
+      <div
+        className="absolute left-[42%] top-24 h-72 w-72 rounded-full bg-indigo-400/14 blur-3xl dark:h-80 dark:w-80 dark:bg-primary/20"
+        style={{ animation: "tati-orb-a 18s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute right-[7%] top-[24%] h-64 w-64 rounded-full bg-cyan-300/14 blur-3xl dark:h-72 dark:w-72 dark:bg-cyan-400/20"
+        style={{ animation: "tati-orb-b 22s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute -left-24 bottom-10 h-72 w-72 rounded-full bg-violet-400/12 blur-3xl dark:h-80 dark:w-80 dark:bg-violet-500/20"
+        style={{ animation: "tati-orb-c 26s ease-in-out infinite" }}
+      />
+      <div
+        className="absolute left-[12%] top-[48%] h-52 w-52 rounded-full bg-amber-200/14 blur-3xl dark:h-56 dark:w-56 dark:bg-amber-300/16"
+        style={{ animation: "tati-orb-b 28s ease-in-out infinite reverse" }}
+      />
+      <div
+        className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.045] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] dark:opacity-[0.16]"
+        style={{ animation: "tati-grid-drift 18s ease-in-out infinite" }}
+      />
+    </div>
+  );
+}
+
 export function ChatView({ conversationId }: { conversationId: string }) {
   const [items, setItems] = useState<DisplayItem[]>([]);
   const [input, setInput] = useState("");
@@ -124,6 +273,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const spreadsheetInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseTextRef = useRef("");
   const streamingMsgRef = useRef<{ id: string; text: string } | null>(null);
@@ -134,7 +285,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     const el = scrollRef.current;
     if (!el) return true;
     const distanceFromBottom = el.scrollHeight - (el.scrollTop + el.clientHeight);
-    return distanceFromBottom < 140;
+    return distanceFromBottom < 48;
   };
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
@@ -248,6 +399,83 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     reader.readAsDataURL(file);
   };
 
+  const onImagePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Sélectionne une image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Image trop volumineuse : limite actuelle 10 Mo.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      const data = dataUrl.split(",")[1] ?? "";
+      if (!data) {
+        setError("Impossible de lire cette image.");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "image",
+          name: file.name,
+          summary: `Image jointe: ${file.name}.`,
+          mediaType: file.type,
+          data,
+          previewUrl: dataUrl,
+        },
+      ]);
+      setAttachMenuOpen(false);
+    };
+    reader.onerror = () => setError("Impossible de lire cette image.");
+    reader.readAsDataURL(file);
+  };
+
+  const onSpreadsheetPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const allowed = isSpreadsheetMediaType(file.type) || /\.(xlsx|xls|csv)$/i.test(file.name);
+    if (!allowed) {
+      setError("Sélectionne un fichier Excel (.xlsx, .xls) ou CSV.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Fichier Excel trop volumineux : limite actuelle 10 Mo.");
+      return;
+    }
+    const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      const data = dataUrl.split(",")[1] ?? "";
+      if (!data) {
+        setError("Impossible de lire ce fichier Excel.");
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          type: "spreadsheet",
+          name: file.name,
+          summary: `Fichier tableur joint: ${file.name} (${sizeMb} Mo).`,
+          mediaType: file.type || "application/octet-stream",
+          data,
+        },
+      ]);
+      setAttachMenuOpen(false);
+    };
+    reader.onerror = () => setError("Impossible de lire ce fichier Excel.");
+    reader.readAsDataURL(file);
+  };
+
   const captureScreen = async () => {
     setAttachMenuOpen(false);
     try {
@@ -344,12 +572,10 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   };
 
   const send = async () => {
-    const attachmentText =
-      attachments.length > 0
-        ? `\n\nContexte joint:\n${attachments.map((a) => `- ${a.summary}`).join("\n")}`
-        : "";
-    const text = `${input.trim()}${attachmentText}`.trim();
-    if (!text || streaming) return;
+    const pendingAttachments = attachments;
+    const userText = input.trim();
+    if ((!userText && pendingAttachments.length === 0) || streaming) return;
+    const displayAttachments = await buildDisplayAttachments(pendingAttachments);
     setError(null);
     setInput("");
     setAttachments((prev) => {
@@ -363,7 +589,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     // Persist user message
     const { data: userMsg } = await supabase
       .from("messages")
-      .insert({ conversation_id: conversationId, role: "user", content: text })
+      .insert({ conversation_id: conversationId, role: "user", content: userText })
       .select()
       .single();
 
@@ -374,16 +600,29 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       .eq("conversation_id", conversationId)
       .eq("role", "user");
     if (count === 1) {
+      const titleText =
+        userText ||
+        pendingAttachments.map((attachment) => attachment.name).join(", ") ||
+        "Message avec pièce jointe";
       await supabase
         .from("conversations")
-        .update({ title: text.slice(0, 60) })
+        .update({ title: titleText.slice(0, 60) })
         .eq("id", conversationId);
     }
 
     if (userMsg) {
+      if (displayAttachments.length > 0) {
+        saveMessageAttachments(userMsg.id, displayAttachments);
+      }
       setItems((prev) => [
         ...prev,
-        { type: "message", id: userMsg.id, role: "user", content: text },
+        {
+          type: "message",
+          id: userMsg.id,
+          role: "user",
+          content: userText,
+          attachments: displayAttachments,
+        },
       ]);
     }
 
@@ -404,7 +643,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversationId,
-          attachments: attachments.map(({ type, name, mediaType, data }) => ({
+          attachments: pendingAttachments.map(({ type, name, mediaType, data }) => ({
             type,
             name,
             mediaType,
@@ -517,19 +756,13 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 
   return (
     <div className="relative flex h-screen flex-1 flex-col overflow-hidden min-w-0">
-      <div className="border-b border-border bg-background/80 backdrop-blur px-4 py-2">
+      <ChatBackground3d />
+      <div className="relative z-30 border-b border-border bg-background/80 backdrop-blur px-4 py-2">
         <div className="max-w-6xl mx-auto">
           <ConversationProviderSelector conversationId={conversationId} />
         </div>
       </div>
-      <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_30%)]" />
-          <div className="absolute left-1/2 top-8 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl animate-pulse" />
-          <div className="absolute right-[10%] top-1/4 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
-          <div className="absolute -left-20 bottom-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.08] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] [transform:perspective(760px)_rotateX(62deg)_translateY(10%)] dark:opacity-[0.12]" />
-        </div>
+      <div ref={scrollRef} onScroll={onScroll} className="relative z-10 flex-1 overflow-y-auto">
         <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6 pb-36 space-y-4">
           {items.length === 0 && (
             <div className="text-center text-muted-foreground py-20">
@@ -546,6 +779,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                 key={it.id}
                 role={it.role!}
                 content={it.content ?? ""}
+                attachments={it.attachments}
                 streaming={it.streaming}
                 userProfile={
                   auth.user
@@ -567,18 +801,19 @@ export function ChatView({ conversationId }: { conversationId: string }) {
             </div>
           )}
         </div>
-        {showScrollToBottom && (
-          <Button
-            type="button"
-            size="icon"
-            className="absolute bottom-32 right-4 h-10 w-10 rounded-full shadow-lg"
-            onClick={() => scrollToBottom("smooth")}
-            aria-label="Aller en bas de la conversation"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </Button>
-        )}
       </div>
+
+      {showScrollToBottom && (
+        <Button
+          type="button"
+          size="icon"
+          className="absolute bottom-24 right-5 z-30 h-11 w-11 rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90"
+          onClick={() => scrollToBottom("smooth")}
+          aria-label="Aller en bas de la conversation"
+        >
+          <ArrowDown className="h-4 w-4" />
+        </Button>
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-8">
         <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center gap-3">
@@ -613,6 +848,22 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                   <button
                     type="button"
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <Camera className="h-4 w-4 text-violet-300" />
+                    <span>Insérer une image</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
+                    onClick={() => spreadsheetInputRef.current?.click()}
+                  >
+                    <FileText className="h-4 w-4 text-emerald-300" />
+                    <span>Insérer un Excel</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-white/10"
                     onClick={captureScreen}
                   >
                     <Camera className="h-4 w-4 text-cyan-300" />
@@ -626,6 +877,20 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                 accept="application/pdf"
                 className="hidden"
                 onChange={onPdfPicked}
+              />
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onImagePicked}
+              />
+              <input
+                ref={spreadsheetInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                className="hidden"
+                onChange={onSpreadsheetPicked}
               />
 
               <Textarea
@@ -693,7 +958,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                       attachment.type === "pdf" && "rounded-full px-2.5 py-1.5",
                     )}
                   >
-                    {attachment.type === "screenshot" && attachment.previewUrl ? (
+                    {(attachment.type === "screenshot" || attachment.type === "image") &&
+                    attachment.previewUrl ? (
                       <img
                         src={attachment.previewUrl}
                         alt={attachment.name}
@@ -701,6 +967,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                       />
                     ) : attachment.type === "pdf" ? (
                       <FileText className="h-3.5 w-3.5 shrink-0 text-red-300" />
+                    ) : attachment.type === "spreadsheet" ? (
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
                     ) : (
                       <Camera className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                     )}
@@ -738,11 +1006,13 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 function MessageBubble({
   role,
   content,
+  attachments = [],
   streaming,
   userProfile,
 }: {
   role: "user" | "assistant";
   content: string;
+  attachments?: DisplayAttachment[];
   streaming?: boolean;
   userProfile?: {
     firstName?: string;
@@ -752,6 +1022,7 @@ function MessageBubble({
   } | null;
 }) {
   const isUser = role === "user";
+  const [previewAttachment, setPreviewAttachment] = useState<DisplayAttachment | null>(null);
   const initials = isUser
     ? (
         `${userProfile?.firstName?.[0] ?? ""}${userProfile?.lastName?.[0] ?? ""}` ||
@@ -761,39 +1032,173 @@ function MessageBubble({
   return (
     <div className={cn("flex min-w-0 gap-3", isUser && "flex-row-reverse")}>
       {isUser ? (
-        <Avatar className="h-7 w-7 shrink-0">
+        <Avatar className="mt-0.5 h-8 w-8 shrink-0 ring-1 ring-white/10">
           <AvatarImage src={userProfile?.avatarUrl ?? ""} alt="Profil utilisateur" />
-          <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-100">
+            {initials}
+          </AvatarFallback>
         </Avatar>
       ) : (
-        <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-xs font-medium bg-muted text-foreground">
-          <Bot className="h-3.5 w-3.5" />
+        <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900/80 text-zinc-200 ring-1 ring-white/10 dark:bg-zinc-900">
+          <Bot className="h-3.5 w-3.5 text-zinc-300" />
         </div>
       )}
       <div
         className={cn(
-          "max-w-[94%] min-w-0 rounded-lg px-3 py-2",
-          isUser ? "bg-primary text-primary-foreground" : "bg-muted/50 border border-border",
+          "min-w-0 text-[15px] leading-relaxed",
+          isUser
+            ? "max-w-[min(86%,34rem)] rounded-[1.35rem] rounded-br-md bg-zinc-800 px-4 py-3 text-zinc-50 shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_8px_22px_rgba(0,0,0,0.18)] dark:bg-[#303030]"
+            : "max-w-[min(92%,46rem)] rounded-2xl rounded-bl-md px-0 py-1 text-foreground shadow-none",
         )}
       >
+        {attachments.length > 0 && (
+          <div className="mb-2.5 grid gap-2">
+            {attachments.map((attachment, index) => (
+              <div
+                key={`${attachment.name}-${index}`}
+                className={cn(
+                  "group/image relative overflow-hidden rounded-2xl bg-black/10",
+                  isUser ? "border border-white/10" : "border border-white/10 dark:border-white/10",
+                )}
+              >
+                {attachment.type === "image" ? (
+                  <>
+                    <button
+                      type="button"
+                      className="block transition-transform hover:scale-[1.01]"
+                      title="Agrandir l'image"
+                      onClick={() => setPreviewAttachment(attachment)}
+                    >
+                      <img
+                        src={displayAttachmentSrc(attachment)}
+                        alt={attachment.name}
+                        className="max-h-80 w-full max-w-[420px] object-contain"
+                      />
+                    </button>
+                    <a
+                      href={displayAttachmentSrc(attachment)}
+                      download={attachment.name}
+                      className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover/image:opacity-100"
+                    >
+                      Télécharger
+                    </a>
+                  </>
+                ) : (
+                  <div className="flex min-w-[260px] max-w-[420px] items-center gap-3 p-3">
+                    <div
+                      className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
+                        attachment.type === "spreadsheet"
+                          ? "bg-emerald-500/15 text-emerald-200"
+                          : "bg-red-500/15 text-red-200",
+                      )}
+                    >
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{attachment.name}</div>
+                      <div className="text-xs text-white/60">
+                        {attachment.type === "spreadsheet" ? "Fichier Excel joint" : "PDF joint"}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                        onClick={() => setPreviewAttachment(attachment)}
+                      >
+                        Ouvrir
+                      </button>
+                      <a
+                        href={displayAttachmentSrc(attachment)}
+                        download={attachment.name}
+                        className="rounded-full bg-black/30 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-black/45"
+                      >
+                        Télécharger
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {previewAttachment && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Aperçu de la pièce jointe"
+            onClick={() => setPreviewAttachment(null)}
+          >
+            {previewAttachment.type === "image" ? (
+              <img
+                src={displayAttachmentSrc(previewAttachment)}
+                alt={previewAttachment.name}
+                className="max-h-[92vh] max-w-[92vw] object-contain"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : previewAttachment.type === "pdf" ? (
+              <iframe
+                src={displayAttachmentSrc(previewAttachment)}
+                title={previewAttachment.name}
+                className="h-[92vh] w-[min(92vw,980px)] rounded-none border-0 bg-white"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <div
+                className="flex max-w-[520px] flex-col items-center gap-4 rounded-3xl bg-zinc-950/90 p-8 text-center text-white shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500/15 text-emerald-200">
+                  <FileText className="h-8 w-8" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">{previewAttachment.name}</h3>
+                  <p className="mt-1 text-sm text-white/65">
+                    Aperçu intégré non disponible pour les fichiers Excel. Tu peux le télécharger
+                    pour l’ouvrir dans ton tableur.
+                  </p>
+                </div>
+              </div>
+            )}
+            <a
+              href={displayAttachmentSrc(previewAttachment)}
+              download={previewAttachment.name}
+              className="absolute right-5 top-5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-white/25"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Télécharger
+            </a>
+          </div>
+        )}
         {content ? (
           isUser ? (
-            <div className="text-sm whitespace-pre-wrap">{content}</div>
+            <div className="whitespace-pre-wrap text-[15px] leading-relaxed">{content}</div>
           ) : (
             <Markdown>{content}</Markdown>
           )
         ) : streaming ? (
-          <div className="flex gap-1 py-1">
+          <div className="flex gap-1.5 py-0.5">
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "0ms" }}
             />
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "150ms" }}
             />
             <span
-              className="h-1.5 w-1.5 bg-muted-foreground rounded-full animate-bounce"
+              className={cn(
+                "h-2 w-2 rounded-full animate-bounce",
+                isUser ? "bg-white/70" : "bg-muted-foreground/70",
+              )}
               style={{ animationDelay: "300ms" }}
             />
           </div>
@@ -807,7 +1212,14 @@ function buildItemsFromDb(msgs: DbMessage[]): DisplayItem[] {
   const items: DisplayItem[] = [];
   for (const m of msgs) {
     if (m.role === "user") {
-      items.push({ type: "message", id: m.id, role: "user", content: m.content });
+      const storedAttachments = getMessageAttachments(m.id);
+      items.push({
+        type: "message",
+        id: m.id,
+        role: "user",
+        content: userVisibleContent(m.content),
+        attachments: storedAttachments,
+      });
     } else if (m.role === "assistant") {
       // First, render any tool_calls metadata (will be paired with subsequent tool messages)
       if (m.content) {

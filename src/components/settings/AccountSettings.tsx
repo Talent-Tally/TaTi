@@ -103,7 +103,7 @@ export function AccountSettings({
       </div>
       <div className="space-y-1.5">
         <Label>Apparence</Label>
-        <div className="flex items-center justify-between rounded-md border px-3 py-2">
+        <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 px-3 py-2.5 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-black/20">
           <div className="flex items-center gap-2 text-sm">
             {theme === "dark" ? (
               <>

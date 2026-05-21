@@ -306,7 +306,7 @@ export function UserManagementSettings() {
             .map((u) => (
               <div
                 key={u.id}
-                className="border border-border rounded-md p-3 flex items-center justify-between gap-3"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/40 p-3 shadow-sm transition hover:border-primary/40 hover:bg-primary/5 dark:border-white/10 dark:bg-black/20 dark:hover:bg-white/10"
               >
                 <div className="min-w-0">
                   <div className="font-medium text-sm truncate">
@@ -415,7 +415,7 @@ export function UserManagementSettings() {
                 .map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between border border-border rounded-md px-3 py-2"
+                    className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 px-3 py-2 shadow-sm dark:border-white/10 dark:bg-black/20"
                   >
                     <span className="text-sm">{s.name}</span>
                     <Switch

@@ -746,7 +746,7 @@ function AddServerDialog({ onCreated }: { onCreated: () => void }) {
                 <button
                   key={p.label}
                   onClick={() => applyPreset(p)}
-                  className="text-xs border border-border rounded px-2 py-1 hover:bg-muted transition inline-flex items-center gap-1"
+                  className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/40 px-2.5 py-1 text-xs transition hover:border-primary/50 hover:bg-primary/5 dark:border-white/10 dark:bg-black/20 dark:hover:bg-white/10"
                   title={p.hint}
                 >
                   <span aria-hidden>{p.icon}</span>
