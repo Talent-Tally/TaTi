@@ -61,25 +61,63 @@ function statusClass(status: PulseStatus) {
   return classes[status];
 }
 
+function statusGraphColor(status: PulseStatus) {
+  const colors: Record<PulseStatus, string> = {
+    connected: "#10b981",
+    failed: "#ef4444",
+    slow: "#f59e0b",
+    idle: "#71717a",
+  };
+  return colors[status];
+}
+
 function Sparkline({ points }: { points: PulsePoint[] }) {
+  if (points.length === 0) {
+    return <div className="h-14 rounded-xl bg-background/30" />;
+  }
+
   const latencies = points.map((p) => p.latency_ms ?? 0);
   const max = Math.max(...latencies, 1);
   const coords = latencies.map((value, index) => {
     const x = points.length <= 1 ? 0 : (index / (points.length - 1)) * 100;
-    const y = 32 - (value / max) * 28;
+    const y = 31 - (value / max) * 25;
     return `${x},${y}`;
   });
+  const latestStatus = points.at(-1)?.status ?? "idle";
+  const segmentWidth = points.length <= 1 ? 100 : 100 / points.length;
+
   return (
-    <svg viewBox="0 0 100 36" className="h-12 w-full overflow-visible">
+    <svg viewBox="0 0 100 42" className="h-14 w-full overflow-visible">
+      <line
+        x1="0"
+        x2="100"
+        y1="32.5"
+        y2="32.5"
+        className="stroke-foreground/10"
+        strokeWidth="0.5"
+      />
       <polyline
         points={coords.join(" ")}
         fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
+        stroke={statusGraphColor(latestStatus)}
+        strokeWidth="1.35"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="text-primary"
+        vectorEffect="non-scaling-stroke"
+        opacity="0.95"
       />
+      {points.map((point, index) => (
+        <rect
+          key={`${point.checked_at}-${index}`}
+          x={index * segmentWidth}
+          y="37"
+          width={Math.max(segmentWidth - 0.7, 1)}
+          height="3"
+          rx="1.5"
+          fill={statusGraphColor(point.status)}
+          opacity="0.78"
+        />
+      ))}
     </svg>
   );
 }
