@@ -516,14 +516,25 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   };
 
   return (
-    <div className="flex flex-col h-screen flex-1 min-w-0">
+    <div className="relative flex h-screen flex-1 flex-col overflow-hidden min-w-0">
       <div className="border-b border-border bg-background/80 backdrop-blur px-4 py-2">
         <div className="max-w-6xl mx-auto">
           <ConversationProviderSelector conversationId={conversationId} />
         </div>
       </div>
-      <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
-        <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className="relative flex-1 overflow-y-auto"
+      >
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_30%)]" />
+          <div className="absolute left-1/2 top-8 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl animate-pulse" />
+          <div className="absolute right-[10%] top-1/4 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+          <div className="absolute -left-20 bottom-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.08] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] [transform:perspective(760px)_rotateX(62deg)_translateY(10%)] dark:opacity-[0.12]" />
+        </div>
+        <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6 pb-36 space-y-4">
           {items.length === 0 && (
             <div className="text-center text-muted-foreground py-20">
               <Bot className="h-10 w-10 mx-auto mb-3 opacity-30" />
@@ -564,7 +575,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           <Button
             type="button"
             size="icon"
-            className="absolute bottom-4 right-4 h-10 w-10 rounded-full shadow-lg"
+            className="absolute bottom-32 right-4 h-10 w-10 rounded-full shadow-lg"
             onClick={() => scrollToBottom("smooth")}
             aria-label="Aller en bas de la conversation"
           >
@@ -573,8 +584,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
         )}
       </div>
 
-      <div className="border-t border-border/40 bg-background/70 px-4 py-4 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-8">
+        <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center gap-3">
           <div className="group relative w-full">
             <div className="absolute -inset-1 rounded-[2rem] bg-gradient-to-r from-primary/15 via-violet-500/10 to-cyan-400/15 opacity-0 blur-xl transition-all duration-500 group-focus-within:opacity-100" />
             <div className="relative flex min-h-[58px] items-center gap-3 rounded-[2rem] border border-border/70 bg-card/95 px-3 py-2 text-card-foreground shadow-2xl shadow-black/10 ring-1 ring-border/40 transition-all duration-300 focus-within:-translate-y-0.5 focus-within:border-primary/30 focus-within:shadow-primary/10 dark:border-white/10 dark:bg-zinc-950/90 dark:ring-white/5">
