@@ -211,25 +211,25 @@ function ChatBackground3d() {
           }
         `}
       </style>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.12),transparent_34%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.1),transparent_32%),linear-gradient(180deg,transparent,rgba(0,0,0,0.02))] dark:bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_34%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_32%),linear-gradient(180deg,transparent,rgba(0,0,0,0.22))]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.2),transparent_36%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_48%_62%,rgba(168,85,247,0.12),transparent_38%),linear-gradient(180deg,transparent,rgba(0,0,0,0.03))] dark:bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.24),transparent_36%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.2),transparent_34%),radial-gradient(circle_at_48%_62%,rgba(168,85,247,0.18),transparent_38%),linear-gradient(180deg,transparent,rgba(0,0,0,0.28))]" />
       <div
-        className="absolute left-[42%] top-24 h-80 w-80 rounded-full bg-primary/12 blur-3xl dark:bg-primary/10"
+        className="absolute left-[42%] top-24 h-80 w-80 rounded-full bg-primary/22 blur-3xl dark:bg-primary/20"
         style={{ animation: "tati-orb-a 18s ease-in-out infinite" }}
       />
       <div
-        className="absolute right-[7%] top-[24%] h-72 w-72 rounded-full bg-cyan-400/14 blur-3xl dark:bg-cyan-400/10"
+        className="absolute right-[7%] top-[24%] h-72 w-72 rounded-full bg-cyan-400/24 blur-3xl dark:bg-cyan-400/20"
         style={{ animation: "tati-orb-b 22s ease-in-out infinite" }}
       />
       <div
-        className="absolute -left-24 bottom-10 h-80 w-80 rounded-full bg-violet-500/14 blur-3xl dark:bg-violet-500/10"
+        className="absolute -left-24 bottom-10 h-80 w-80 rounded-full bg-violet-500/24 blur-3xl dark:bg-violet-500/20"
         style={{ animation: "tati-orb-c 26s ease-in-out infinite" }}
       />
       <div
-        className="absolute left-[12%] top-[48%] h-56 w-56 rounded-full bg-amber-300/12 blur-3xl dark:bg-amber-300/8"
+        className="absolute left-[12%] top-[48%] h-56 w-56 rounded-full bg-amber-300/22 blur-3xl dark:bg-amber-300/16"
         style={{ animation: "tati-orb-b 28s ease-in-out infinite reverse" }}
       />
       <div
-        className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.07] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] dark:opacity-[0.12]"
+        className="absolute inset-x-0 bottom-0 h-2/3 origin-bottom opacity-[0.1] [background-image:linear-gradient(to_right,hsl(var(--foreground))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--foreground))_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_top,black,transparent_78%)] dark:opacity-[0.16]"
         style={{ animation: "tati-grid-drift 18s ease-in-out infinite" }}
       />
     </div>
