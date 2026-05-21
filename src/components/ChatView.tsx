@@ -522,11 +522,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           <ConversationProviderSelector conversationId={conversationId} />
         </div>
       </div>
-      <div
-        ref={scrollRef}
-        onScroll={onScroll}
-        className="relative flex-1 overflow-y-auto"
-      >
+      <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,hsl(var(--primary)/0.14),transparent_30%),radial-gradient(circle_at_84%_12%,rgba(34,211,238,0.12),transparent_30%)]" />
           <div className="absolute left-1/2 top-8 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl animate-pulse" />
@@ -595,7 +591,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
                 size="icon"
                 className={cn(
                   "h-10 w-10 shrink-0 rounded-full text-muted-foreground transition-all duration-200 hover:bg-muted hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white",
-                  attachMenuOpen && "rotate-45 bg-muted text-foreground dark:bg-white/10 dark:text-white",
+                  attachMenuOpen &&
+                    "rotate-45 bg-muted text-foreground dark:bg-white/10 dark:text-white",
                 )}
                 aria-label="Ajouter un contexte"
                 disabled={streaming}
