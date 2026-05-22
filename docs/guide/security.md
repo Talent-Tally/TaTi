@@ -5,7 +5,7 @@ TaTi combine trois niveaux de réflexion : **qui accède à l’interface**, **q
 ## 1. Auth utilisateur (interface TaTi)
 
 - **`TATI_AUTH_REQUIRED`** — lorsque `true`, les utilisateurs passent par un écran de login avant le chat.
-- **`TATI_SESSION_TTL_DAYS`** — durée de vie des sessions ; réduisez-la si les postes sont partagés.
+- **`TATI_SESSION_TTL_HOURS`** — durée de vie des sessions ; `12` par défaut.
 
 L’auth locale **ne sécurise pas** les MCP par elle-même : si un attaquant atteint le réseau où tournent les ponts MCP, il peut les appeler directement sans passer par TaTi. Mettez les MCP **derrière un firewall** ou un réseau privé.
 

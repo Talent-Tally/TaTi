@@ -1,6 +1,9 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { GitHubStarPrompt } from "@/components/GitHubStarPrompt";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { PulseHealthNotifier } from "@/components/PulseHealthNotifier";
 
 import appCss from "../styles.css?url";
 import tatiLogoUrl from "@/assets/tati-logo.png?url";
@@ -79,8 +82,12 @@ function RootShell({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          {children}
-          <Toaster />
+          <LanguageProvider>
+            {children}
+            <PulseHealthNotifier />
+            <GitHubStarPrompt />
+            <Toaster />
+          </LanguageProvider>
         </ThemeProvider>
         <Scripts />
       </body>

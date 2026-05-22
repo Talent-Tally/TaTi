@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
   LogOut,
   Search,
+  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +37,22 @@ import tatiLogo from "@/assets/tati-logo.png";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
+import { useI18n } from "@/components/LanguageProvider";
 
 interface Conv {
   id: string;
   title: string;
   updated_at: string;
 }
+
+type PulseTotals = {
+  connected: number;
+  slow: number;
+  failed: number;
+  idle: number;
+};
+
+const SIDEBAR_HEALTH_REFRESH_MS = 30_000;
 
 export function ChatSidebar({
   activeId,
@@ -54,12 +65,14 @@ export function ChatSidebar({
 }) {
   const [convs, setConvs] = useState<Conv[]>([]);
   const [serverCount, setServerCount] = useState(0);
+  const [pulseTotals, setPulseTotals] = useState<PulseTotals | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Conv | null>(null);
   const [pendingRename, setPendingRename] = useState<Conv | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
   const auth = useAuth();
+  const { t } = useI18n();
 
   const load = async () => {
     const { data } = await supabase
@@ -74,20 +87,38 @@ export function ChatSidebar({
     } catch {
       setServerCount(0);
     }
+    try {
+      const res = await fetch("/api/pulse");
+      if (!res.ok) throw new Error("Pulse unavailable");
+      const json = (await res.json()) as { totals?: Partial<PulseTotals> };
+      setPulseTotals({
+        connected: Number(json.totals?.connected ?? 0),
+        slow: Number(json.totals?.slow ?? 0),
+        failed: Number(json.totals?.failed ?? 0),
+        idle: Number(json.totals?.idle ?? 0),
+      });
+    } catch {
+      setPulseTotals(null);
+    }
   };
 
   useEffect(() => {
     if (auth.authRequired && !auth.authenticated) {
       setConvs([]);
       setServerCount(0);
+      setPulseTotals(null);
       return;
     }
     load();
+    const healthTimer = window.setInterval(() => {
+      void load();
+    }, SIDEBAR_HEALTH_REFRESH_MS);
     const channel = supabase
       .channel("conv-changes")
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, load)
       .subscribe();
     return () => {
+      window.clearInterval(healthTimer);
       supabase.removeChannel(channel);
     };
   }, [auth.authRequired, auth.authenticated]);
@@ -210,8 +241,8 @@ export function ChatSidebar({
               onClick={newChat}
               size="icon"
               className="h-9 w-9 rounded-2xl bg-zinc-900/7 text-zinc-900 shadow-lg shadow-black/10 hover:bg-zinc-900/10 dark:bg-white/10 dark:text-white dark:shadow-black/20 dark:hover:bg-white/15"
-              title="Nouveau chat"
-              aria-label="Nouveau chat"
+              title={t("sidebar.newChat")}
+              aria-label={t("sidebar.newChat")}
             >
               <Plus className="h-4 w-4" />
             </Button>
@@ -222,7 +253,7 @@ export function ChatSidebar({
             className="h-9 w-full rounded-2xl border-0 bg-zinc-900/7 text-zinc-900 shadow-lg shadow-black/10 ring-0 transition-all hover:-translate-y-0.5 hover:bg-zinc-900/10 dark:bg-white/10 dark:text-white dark:shadow-black/20 dark:hover:bg-white/15"
             size="sm"
           >
-            <Plus className="h-4 w-4 mr-1" /> Nouveau chat
+            <Plus className="h-4 w-4 mr-1" /> {t("sidebar.newChat")}
           </Button>
         )}
         {!collapsed && (
@@ -231,7 +262,7 @@ export function ChatSidebar({
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher un chat..."
+              placeholder={t("sidebar.searchPlaceholder")}
               className="h-9 rounded-2xl border-zinc-200 bg-white/70 pl-9 text-xs text-zinc-900 shadow-inner shadow-black/5 placeholder:text-zinc-400 focus-visible:ring-primary/30 dark:border-white/10 dark:bg-black/20 dark:text-zinc-100 dark:shadow-black/20 dark:placeholder:text-zinc-500"
             />
           </div>
@@ -242,12 +273,12 @@ export function ChatSidebar({
         {convs.length === 0 &&
           (!collapsed ? (
             <div className="rounded-2xl border border-zinc-200 bg-white/60 p-3 text-center text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03]">
-              Aucune conversation
+              {t("sidebar.noConversation")}
             </div>
           ) : null)}
         {convs.length > 0 && visibleConvs.length === 0 && !collapsed && (
           <div className="rounded-2xl border border-zinc-200 bg-white/60 p-3 text-center text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03]">
-            Aucun chat trouvé
+            {t("sidebar.noChatFound")}
           </div>
         )}
         {visibleConvs.map((c) => (
@@ -312,19 +343,42 @@ export function ChatSidebar({
           }
         >
           <Server className="h-3.5 w-3.5" />
-          {!collapsed &&
-            `${serverCount} serveur${serverCount > 1 ? "s" : ""} MCP actif${serverCount > 1 ? "s" : ""}`}
+          {!collapsed && `${serverCount} ${t("sidebar.activeMcpServers")}`}
         </div>
+        {pulseTotals && (
+          <Link
+            to="/settings"
+            className={cn(
+              "rounded-2xl px-2 py-1.5 text-xs text-zinc-500 transition-colors hover:bg-zinc-900/6 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
+              collapsed ? "flex justify-center" : "flex items-center gap-2",
+            )}
+            title={
+              collapsed
+                ? `${t("sidebar.pulseHealth")} · ${pulseTotals.connected} ${t("sidebar.ok")} · ${pulseTotals.slow} ${t("sidebar.slow")} · ${pulseTotals.failed} ${t("sidebar.failed")}`
+                : undefined
+            }
+          >
+            <Activity className="h-3.5 w-3.5" />
+            {!collapsed && (
+              <span className="truncate">
+                {pulseTotals.connected} {t("sidebar.ok")} · {pulseTotals.slow} {t("sidebar.slow")} ·{" "}
+                <span className={pulseTotals.failed > 0 ? "text-red-500" : undefined}>
+                  {pulseTotals.failed} {t("sidebar.failed")}
+                </span>
+              </span>
+            )}
+          </Link>
+        )}
         <Link
           to="/settings"
           className={cn(
             "rounded-2xl px-2 py-1.5 text-sm text-zinc-600 transition-colors hover:bg-zinc-900/6 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
             collapsed ? "flex justify-center" : "flex items-center gap-2",
           )}
-          title={collapsed ? "Paramètres" : undefined}
+          title={collapsed ? t("sidebar.settings") : undefined}
         >
           <Settings className="h-4 w-4" />
-          {!collapsed && "Paramètres"}
+          {!collapsed && t("sidebar.settings")}
         </Link>
         {auth.authRequired && auth.user && (
           <button
@@ -333,12 +387,12 @@ export function ChatSidebar({
               "w-full rounded-2xl px-2 py-1.5 text-sm text-zinc-500 transition-colors hover:bg-zinc-900/6 hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white",
               collapsed ? "flex justify-center" : "flex items-center gap-2 text-left",
             )}
-            title={collapsed ? "Déconnexion" : undefined}
+            title={collapsed ? t("sidebar.logout") : undefined}
           >
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900/7 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
               <LogOut className="h-3.5 w-3.5" />
             </span>
-            {!collapsed && "Déconnexion"}
+            {!collapsed && t("sidebar.logout")}
           </button>
         )}
         {collapsed && onToggleCollapse && (
@@ -367,12 +421,12 @@ export function ChatSidebar({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={confirmDelete}
             >
-              Supprimer
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -387,8 +441,10 @@ export function ChatSidebar({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void logout()}>Déconnexion</AlertDialogAction>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void logout()}>
+              {t("sidebar.logout")}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -413,10 +469,10 @@ export function ChatSidebar({
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setPendingRename(null)}>
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button onClick={() => void confirmRename()} disabled={!renameValue.trim()}>
-              Enregistrer
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -7,6 +7,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Loader2, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useI18n } from "@/components/LanguageProvider";
 
 export function AccountSettings({
   currentProfile,
@@ -26,6 +28,7 @@ export function AccountSettings({
   }) => void;
 }) {
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
   const [email, setEmail] = useState(currentProfile.email);
   const [firstName, setFirstName] = useState(currentProfile.first_name ?? "");
   const [lastName, setLastName] = useState(currentProfile.last_name ?? "");
@@ -50,8 +53,8 @@ export function AccountSettings({
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data?.ok) throw new Error(data?.error ?? "Mise a jour impossible");
-      toast.success("Profil mis a jour");
+      if (!res.ok || !data?.ok) throw new Error(data?.error ?? "Mise à jour impossible");
+      toast.success(t("account.profileUpdated"));
       onProfileUpdated({
         email: data.user?.email ?? email.trim(),
         first_name: data.user?.first_name ?? firstName,
@@ -61,7 +64,7 @@ export function AccountSettings({
       setCurrentPassword("");
       setNewPassword("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Mise a jour impossible");
+      toast.error(e instanceof Error ? e.message : "Mise à jour impossible");
     } finally {
       setSaving(false);
     }
@@ -69,14 +72,14 @@ export function AccountSettings({
 
   return (
     <Card className="p-4 space-y-3">
-      <h3 className="text-sm font-semibold">Mon compte</h3>
+      <h3 className="text-sm font-semibold">{t("account.title")}</h3>
       <div className="space-y-1.5">
         <Label htmlFor="account-email">Email</Label>
         <Input id="account-email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="account-first-name">Prenom</Label>
+          <Label htmlFor="account-first-name">{t("account.firstName")}</Label>
           <Input
             id="account-first-name"
             value={firstName}
@@ -84,7 +87,7 @@ export function AccountSettings({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="account-last-name">Nom</Label>
+          <Label htmlFor="account-last-name">{t("account.lastName")}</Label>
           <Input
             id="account-last-name"
             value={lastName}
@@ -93,7 +96,7 @@ export function AccountSettings({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="account-avatar-url">Photo de profil (URL)</Label>
+        <Label htmlFor="account-avatar-url">{t("account.avatarUrl")}</Label>
         <Input
           id="account-avatar-url"
           value={avatarUrl}
@@ -102,18 +105,18 @@ export function AccountSettings({
         />
       </div>
       <div className="space-y-1.5">
-        <Label>Apparence</Label>
+        <Label>{t("account.appearance")}</Label>
         <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 px-3 py-2.5 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-black/20">
           <div className="flex items-center gap-2 text-sm">
             {theme === "dark" ? (
               <>
                 <Moon className="h-4 w-4" />
-                Sombre
+                {t("account.dark")}
               </>
             ) : (
               <>
                 <Sun className="h-4 w-4" />
-                Clair
+                {t("account.light")}
               </>
             )}
           </div>
@@ -124,30 +127,37 @@ export function AccountSettings({
           />
         </div>
       </div>
+      <div className="space-y-1.5">
+        <Label>{t("common.language")}</Label>
+        <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 px-3 py-2.5 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-black/20">
+          <span className="text-sm text-muted-foreground">{t("common.language")}</span>
+          <LanguageSwitcher />
+        </div>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="account-current-password">Mot de passe actuel</Label>
+          <Label htmlFor="account-current-password">{t("account.currentPassword")}</Label>
           <Input
             id="account-current-password"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Requis pour changer le mot de passe"
+            placeholder={t("account.currentPasswordPlaceholder")}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="account-new-password">Nouveau mot de passe</Label>
+          <Label htmlFor="account-new-password">{t("account.newPassword")}</Label>
           <Input
             id="account-new-password"
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Laisser vide si inchangé"
+            placeholder={t("account.newPasswordPlaceholder")}
           />
         </div>
       </div>
       <Button onClick={save} disabled={saving || !email.trim()}>
-        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer"}
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("common.save")}
       </Button>
     </Card>
   );

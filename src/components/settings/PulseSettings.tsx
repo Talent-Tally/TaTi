@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/LanguageProvider";
 
 type PulseStatus = "connected" | "idle" | "slow" | "failed";
 
@@ -187,11 +188,14 @@ function StatusBadge({ status }: { status: PulseStatus }) {
 
 const PULSE_REFRESH_MS = 30_000;
 const PULSE_SCAN_MS = 180_000;
+type PulseSectionKey = "llm" | "mcp";
 
 export function PulseSettings() {
+  const { t } = useI18n();
   const [data, setData] = useState<PulseResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
+  const [activeSection, setActiveSection] = useState<PulseSectionKey>("llm");
   const scanInFlight = useRef(false);
 
   const load = async (opts?: { silent?: boolean }) => {
@@ -240,8 +244,27 @@ export function PulseSettings() {
       return rank[a.status] - rank[b.status] || a.name.localeCompare(b.name);
     });
   }, [data?.connectors]);
+  const aiProviders = sorted.filter((connector) => connector.connector_type === "llm");
+  const mcpConnectors = sorted.filter((connector) => connector.connector_type === "mcp");
+  const activeConfig =
+    activeSection === "llm"
+      ? {
+          title: t("pulse.aiProviders"),
+          description: t("pulse.aiProvidersDesc"),
+          count: aiProviders.length,
+          emptyText: t("pulse.aiProvidersEmpty"),
+          connectors: aiProviders,
+        }
+      : {
+          title: t("pulse.mcpConnectors"),
+          description: t("pulse.mcpConnectorsDesc"),
+          count: mcpConnectors.length,
+          emptyText: t("pulse.mcpConnectorsEmpty"),
+          connectors: mcpConnectors,
+        };
 
-  if (loading) return <div className="text-sm text-muted-foreground">Chargement de Pulse...</div>;
+  if (loading)
+    return <div className="text-sm text-muted-foreground">{t("common.loadingSession")}</div>;
 
   return (
     <div className="space-y-4">
@@ -250,16 +273,10 @@ export function PulseSettings() {
           <div>
             <div className="flex items-center gap-2">
               <BrainCircuit className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">TaTi Pulse</h2>
+              <h2 className="text-lg font-semibold">{t("pulse.title")}</h2>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Surveillance active des MCP et providers IA : latence, santé, diagnostic et actions
-              suggérées.
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground/80">
-              Actualisation auto : affichage toutes les 30 s · scan complet toutes les 3 min (onglet
-              ouvert).
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("pulse.subtitle")}</p>
+            <p className="mt-1 text-xs text-muted-foreground/80">{t("pulse.autoRefresh")}</p>
           </div>
           <Button onClick={scan} disabled={checking}>
             {checking ? (
@@ -267,7 +284,7 @@ export function PulseSettings() {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Scanner maintenant
+            {t("pulse.scanNow")}
           </Button>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -282,67 +299,156 @@ export function PulseSettings() {
 
       {sorted.length === 0 ? (
         <Card className="p-8 text-center">
-          <p className="text-sm text-muted-foreground">
-            Aucune mesure pour le moment. Lance un scan Pulse pour initialiser le dashboard.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("pulse.noMetrics")}</p>
           <Button className="mt-4" onClick={scan} disabled={checking}>
-            Scanner les connecteurs
+            {t("pulse.scanConnectors")}
           </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {sorted.map((connector) => (
-            <Card key={`${connector.connector_type}-${connector.connector_id}`} className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <StatusIcon status={connector.status} />
-                    <h3 className="truncate text-sm font-semibold">{connector.name}</h3>
-                    <StatusBadge status={connector.status} />
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {connector.connector_type === "mcp" ? "Connecteur MCP" : "Provider IA"} ·
-                    dernier check {new Date(connector.checked_at).toLocaleTimeString()}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-xl font-semibold">
-                    {connector.latency_ms != null ? `${connector.latency_ms} ms` : "n/a"}
-                  </div>
-                  <div className="text-xs text-muted-foreground">latence</div>
-                </div>
+        <div className="space-y-4">
+          <div className="grid gap-2 rounded-3xl border border-border/60 bg-card/45 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/45 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setActiveSection("llm")}
+              className={cn(
+                "rounded-2xl px-4 py-3 text-left transition hover:bg-background/50",
+                activeSection === "llm"
+                  ? "border border-primary/35 bg-primary/12 text-foreground shadow-[0_14px_38px_hsl(var(--primary)/0.14),inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  : "text-muted-foreground",
+              )}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold">{t("pulse.aiProviders")}</span>
+                <span className="rounded-full border border-border/60 bg-background/45 px-2 py-0.5 text-xs dark:border-white/10 dark:bg-white/5">
+                  {aiProviders.length}
+                </span>
               </div>
-
-              <div className="mt-3 rounded-2xl bg-background/45 p-3">
-                <Sparkline points={connector.history} />
+              <p className="mt-1 text-xs opacity-75">{t("pulse.aiTabHint")}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection("mcp")}
+              className={cn(
+                "rounded-2xl px-4 py-3 text-left transition hover:bg-background/50",
+                activeSection === "mcp"
+                  ? "border border-primary/35 bg-primary/12 text-foreground shadow-[0_14px_38px_hsl(var(--primary)/0.14),inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  : "text-muted-foreground",
+              )}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold">{t("pulse.mcpConnectors")}</span>
+                <span className="rounded-full border border-border/60 bg-background/45 px-2 py-0.5 text-xs dark:border-white/10 dark:bg-white/5">
+                  {mcpConnectors.length}
+                </span>
               </div>
-
-              <div className="mt-3 rounded-2xl border border-border/60 bg-background/35 p-3">
-                <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Diagnostic assisté
-                </div>
-                <p className="mt-1 text-sm">{connector.diagnostic}</p>
-                {connector.error_message && (
-                  <p className="mt-2 rounded-xl bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-300">
-                    {connector.error_message}
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-3 rounded-2xl border border-border/60 bg-background/35 p-3">
-                <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Suggestions prédictives
-                </div>
-                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                  {connector.suggestions.map((suggestion) => (
-                    <li key={suggestion}>- {suggestion}</li>
-                  ))}
-                </ul>
-              </div>
-            </Card>
-          ))}
+              <p className="mt-1 text-xs opacity-75">{t("pulse.mcpTabHint")}</p>
+            </button>
+          </div>
+          <PulseSection
+            title={activeConfig.title}
+            description={activeConfig.description}
+            count={activeConfig.count}
+            emptyText={activeConfig.emptyText}
+            connectors={activeConfig.connectors}
+          />
         </div>
       )}
     </div>
+  );
+}
+
+function PulseSection({
+  title,
+  description,
+  count,
+  emptyText,
+  connectors,
+}: {
+  title: string;
+  description: string;
+  count: number;
+  emptyText: string;
+  connectors: PulseConnector[];
+}) {
+  const { t } = useI18n();
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-col gap-2 rounded-3xl border border-border/60 bg-card/45 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/45 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] md:flex-row md:items-center md:justify-between">
+        <div>
+          <h3 className="text-base font-semibold">{title}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        </div>
+        <span className="inline-flex w-fit items-center rounded-full border border-border/60 bg-background/45 px-3 py-1 text-xs font-medium text-muted-foreground dark:border-white/10 dark:bg-white/5">
+          {count} {count > 1 ? t("pulse.items") : t("pulse.item")}
+        </span>
+      </div>
+
+      {connectors.length === 0 ? (
+        <Card className="p-5 text-sm text-muted-foreground">{emptyText}</Card>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {connectors.map((connector) => (
+            <PulseConnectorCard
+              key={`${connector.connector_type}-${connector.connector_id}`}
+              connector={connector}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PulseConnectorCard({ connector }: { connector: PulseConnector }) {
+  const { t } = useI18n();
+  return (
+    <Card className="p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <StatusIcon status={connector.status} />
+            <h3 className="truncate text-sm font-semibold">{connector.name}</h3>
+            <StatusBadge status={connector.status} />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {connector.connector_type === "mcp" ? t("pulse.mcpConnectors") : t("pulse.aiProviders")}{" "}
+            · {t("pulse.lastCheck")} {new Date(connector.checked_at).toLocaleTimeString()}
+          </p>
+        </div>
+        <div className="text-right">
+          <div className="text-xl font-semibold">
+            {connector.latency_ms != null ? `${connector.latency_ms} ms` : "n/a"}
+          </div>
+          <div className="text-xs text-muted-foreground">{t("pulse.latency")}</div>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl bg-background/45 p-3">
+        <Sparkline points={connector.history} />
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-border/60 bg-background/35 p-3">
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("pulse.assistedDiagnostic")}
+        </div>
+        <p className="mt-1 text-sm">{connector.diagnostic}</p>
+        {connector.error_message && (
+          <p className="mt-2 rounded-xl bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-300">
+            {connector.error_message}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-border/60 bg-background/35 p-3">
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("pulse.predictiveSuggestions")}
+        </div>
+        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+          {connector.suggestions.map((suggestion) => (
+            <li key={suggestion}>- {suggestion}</li>
+          ))}
+        </ul>
+      </div>
+    </Card>
   );
 }

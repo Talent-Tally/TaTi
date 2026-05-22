@@ -28,10 +28,10 @@ Les jetons Slack, GitHub, OpenMetadata, clés cloud, etc. doivent rester **hors 
 
 ## Auth applicative
 
-| Variable                | Description                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `TATI_AUTH_REQUIRED`    | `true` pour forcer un login avant l’UI (recommandé hors sandbox personnelle). |
-| `TATI_SESSION_TTL_DAYS` | Durée de vie des sessions en jours.                                           |
+| Variable                 | Description                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `TATI_AUTH_REQUIRED`     | `true` pour forcer un login avant l’UI (recommandé hors sandbox personnelle). |
+| `TATI_SESSION_TTL_HOURS` | Durée de vie des sessions en heures (`12` par défaut).                        |
 
 Ces variables sont aussi passées au service `app` dans les fichiers Compose du dépôt pour éviter les écarts avec le seul `.env` mal relu.
 

@@ -12,7 +12,13 @@ export type AppUser = {
 };
 
 const SESSION_COOKIE = "tati_session";
-const SESSION_TTL_DAYS = Number(process.env.TATI_SESSION_TTL_DAYS ?? 30);
+const SESSION_TTL_HOURS = (() => {
+  const hours = Number(process.env.TATI_SESSION_TTL_HOURS);
+  if (Number.isFinite(hours) && hours > 0) return hours;
+  const legacyDays = Number(process.env.TATI_SESSION_TTL_DAYS);
+  if (Number.isFinite(legacyDays) && legacyDays > 0) return legacyDays * 24;
+  return 12;
+})();
 const AUTH_REQUIRED = String(process.env.TATI_AUTH_REQUIRED ?? "false").toLowerCase() === "true";
 
 function b64url(buf: Buffer): string {
@@ -68,9 +74,10 @@ export async function getUserFromRequest(request: Request): Promise<AppUser | nu
      JOIN public.users u ON u.id = s.user_id
      WHERE s.token_hash = $1
        AND s.expires_at > now()
+       AND s.created_at > now() - ($2::double precision * interval '1 hour')
        AND u.is_active = true
      LIMIT 1`,
-    [tokenHash] as never,
+    [tokenHash, SESSION_TTL_HOURS] as never,
   );
   return rows[0] ?? null;
 }
@@ -82,7 +89,7 @@ export function isAuthRequired(): boolean {
 export async function createSession(userId: string): Promise<{ token: string; expiresAt: Date }> {
   const token = b64url(crypto.randomBytes(48));
   const tokenHash = hashToken(token);
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000);
   await pool.query(
     `INSERT INTO public.user_sessions (user_id, token_hash, expires_at)
      VALUES ($1, $2, $3)`,

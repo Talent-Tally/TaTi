@@ -36,7 +36,7 @@ The **Filesystem MCP** mounts a host directory (`./` in dev) into the container 
 
 ## Local auth
 
-Local authentication **does not replace** MCP network security: even with user login, MCP services on an open network could be called directly. Keep MCPs on a **private network** or behind a firewall. Sessions are driven by `TATI_SESSION_TTL_DAYS` and the repo’s cookie / server-side storage.
+Local authentication **does not replace** MCP network security: even with user login, MCP services on an open network could be called directly. Keep MCPs on a **private network** or behind a firewall. Sessions are driven by `TATI_SESSION_TTL_HOURS` and the repo’s cookie / server-side storage.
 
 ## Next reads
 

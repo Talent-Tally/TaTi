@@ -9,7 +9,7 @@
 | 开发   | 克隆内 `docker-compose.yml` | 构建 `app` 镜像、代码卷、端口 5173。 |
 | 发行包 | `docker-compose.dist.yml`   | 无需克隆：YAML + `.env`，拉取 GHCR。 |
 
-二者都会将 `TATI_AUTH_REQUIRED`、`TATI_SESSION_TTL_DAYS` 注入应用服务，使认证行为与 `.env` 一致。
+二者都会将 `TATI_AUTH_REQUIRED`、`TATI_SESSION_TTL_HOURS` 注入应用服务，使认证行为与 `.env` 一致。
 
 ## 镜像与仓库
 
