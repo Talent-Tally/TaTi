@@ -5,7 +5,7 @@ TaTi involves three layers: **who reaches the UI**, **which secrets go to MCPs**
 ## 1. User auth (TaTi UI)
 
 - **`TATI_AUTH_REQUIRED`** — when `true`, users must sign in before chat.
-- **`TATI_SESSION_TTL_DAYS`** — session lifetime; shorten it on shared workstations.
+- **`TATI_SESSION_TTL_HOURS`** — session lifetime; `12` by default.
 
 Local auth **does not secure MCPs by itself**: if an attacker reaches the network where MCP bridges run, they can call them without TaTi. Put MCPs **behind a firewall** or private network.
 

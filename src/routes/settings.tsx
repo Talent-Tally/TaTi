@@ -10,6 +10,7 @@ import { UserManagementSettings } from "@/components/settings/UserManagementSett
 import { AccountSettings } from "@/components/settings/AccountSettings";
 import { PulseSettings } from "@/components/settings/PulseSettings";
 import { useSidebarVisibility } from "@/hooks/use-sidebar-visibility";
+import { useI18n } from "@/components/LanguageProvider";
 
 function SettingsBackground() {
   return (
@@ -77,11 +78,12 @@ function SettingsPage() {
   const isMemberOnly = Boolean(auth.authRequired && auth.user && auth.user.role !== "admin");
   const sidebar = useSidebarVisibility();
   const canShowSidebar = !(auth.authRequired && !auth.loading && !auth.authenticated);
+  const { t } = useI18n();
   return (
     <div className="flex h-screen bg-background">
       {auth.loading ? (
         <main className="flex-1 flex items-center justify-center">
-          <div className="text-sm text-muted-foreground">Chargement de la session...</div>
+          <div className="text-sm text-muted-foreground">{t("common.loadingSession")}</div>
         </main>
       ) : (
         <>
@@ -100,18 +102,17 @@ function SettingsPage() {
                 <div className="mx-auto max-w-5xl p-6 lg:p-8">
                   <div className="mb-6 rounded-[2rem] border border-border/60 bg-card/70 p-5 shadow-2xl shadow-black/10 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70">
                     <p className="mb-2 text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">
-                      Centre de contrôle
+                      {t("settings.kicker")}
                     </p>
-                    <h1 className="mb-1 text-3xl font-semibold tracking-tight">Paramètres</h1>
+                    <h1 className="mb-1 text-3xl font-semibold tracking-tight">
+                      {t("settings.title")}
+                    </h1>
                     {isMemberOnly ? (
                       <p className="text-sm text-muted-foreground">
-                        Gère ici tes informations personnelles.
+                        {t("settings.memberSubtitle")}
                       </p>
                     ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Configure tes providers IA (Claude, GPT, Mistral, Ollama…) et tes serveurs
-                        MCP.
-                      </p>
+                      <p className="text-sm text-muted-foreground">{t("settings.adminSubtitle")}</p>
                     )}
                   </div>
                   {isMemberOnly ? (
@@ -133,7 +134,7 @@ function SettingsPage() {
                             value="providers"
                             className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                           >
-                            Providers IA
+                            {t("settings.providers")}
                           </TabsTrigger>
                         )}
                         {(!auth.authRequired || auth.user?.role === "admin") && (
@@ -141,7 +142,7 @@ function SettingsPage() {
                             value="mcp"
                             className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                           >
-                            Serveurs MCP
+                            {t("settings.mcpServers")}
                           </TabsTrigger>
                         )}
                         {auth.authRequired && auth.user && (
@@ -149,7 +150,7 @@ function SettingsPage() {
                             value="account"
                             className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                           >
-                            Mon compte
+                            {t("settings.account")}
                           </TabsTrigger>
                         )}
                         {auth.authRequired && auth.user?.role === "admin" && (
@@ -157,7 +158,7 @@ function SettingsPage() {
                             value="users"
                             className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                           >
-                            Utilisateurs
+                            {t("settings.users")}
                           </TabsTrigger>
                         )}
                         {(!auth.authRequired || auth.user?.role === "admin") && (
@@ -172,7 +173,7 @@ function SettingsPage() {
                           value="guide"
                           className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                         >
-                          Démarrage rapide
+                          {t("settings.quickStart")}
                         </TabsTrigger>
                       </TabsList>
                       {(!auth.authRequired || auth.user?.role === "admin") && (

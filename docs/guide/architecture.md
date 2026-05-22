@@ -36,7 +36,7 @@ Le service **MCP Filesystem** monte un répertoire hôte (`./` du projet en dev)
 
 ## Auth locale
 
-L’authentification **ne remplace pas** la sécurité réseau des MCP : même avec login utilisateur, les services MCP doivent rester sur un réseau privé ou derrière un firewall. Les sessions utilisateur sont pilotées par `TATI_SESSION_TTL_DAYS` et le mécanisme du dépôt (cookies / stockage côté serveur).
+L’authentification **ne remplace pas** la sécurité réseau des MCP : même avec login utilisateur, les services MCP doivent rester sur un réseau privé ou derrière un firewall. Les sessions utilisateur sont pilotées par `TATI_SESSION_TTL_HOURS` et le mécanisme du dépôt (cookies / stockage côté serveur).
 
 ## Prochaines lectures
 

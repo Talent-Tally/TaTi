@@ -9,7 +9,7 @@ Ce guide résume comment passer d’un **essai local** à une installation **plu
 | Développement | `docker-compose.yml` (dans le clone) | Build de l’image `app`, volume du code, port 5173. |
 | Distribution  | `docker-compose.dist.yml`            | Pas de clone : YAML + `.env`, pull d’images GHCR.  |
 
-Les deux injètent `TATI_AUTH_REQUIRED` et `TATI_SESSION_TTL_DAYS` dans le service applicatif pour que le comportement d’auth suive votre `.env`.
+Les deux injètent `TATI_AUTH_REQUIRED` et `TATI_SESSION_TTL_HOURS` dans le service applicatif pour que le comportement d’auth suive votre `.env`.
 
 ## Images et registre
 

@@ -172,7 +172,7 @@ export const HOME_LOCALE: Record<HomeLocaleKey, HomeCopy> = {
       },
       {
         title: "Auth locale",
-        body: "Sessions configurables (`TATI_SESSION_TTL_DAYS`), login activable pour les équipes qui exposent l’instance.",
+        body: "Sessions configurables (`TATI_SESSION_TTL_HOURS`), login activable pour les équipes qui exposent l’instance.",
         href: GUIDE_PATHS.sec,
         cta: "Voir la sécurité",
       },
@@ -365,7 +365,7 @@ export const HOME_LOCALE: Record<HomeLocaleKey, HomeCopy> = {
       },
       {
         title: "Local auth",
-        body: "Configurable sessions (`TATI_SESSION_TTL_DAYS`), optional login for teams exposing the instance.",
+        body: "Configurable sessions (`TATI_SESSION_TTL_HOURS`), optional login for teams exposing the instance.",
         href: GUIDE_PATHS.sec,
         cta: "Security",
       },
@@ -533,7 +533,7 @@ export const HOME_LOCALE: Record<HomeLocaleKey, HomeCopy> = {
       },
       {
         title: "本地认证",
-        body: "可配置会话（`TATI_SESSION_TTL_DAYS`），面向对外开放实例的团队可启用登录。",
+        body: "可配置会话（`TATI_SESSION_TTL_HOURS`），面向对外开放实例的团队可启用登录。",
         href: GUIDE_PATHS.sec,
         cta: "查看安全",
       },

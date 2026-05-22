@@ -5,7 +5,7 @@ TaTi 涉及三层：**谁访问界面**、**哪些密钥发往 MCP**、**模型�
 ## 1. 用户认证（TaTi UI）
 
 - **`TATI_AUTH_REQUIRED`** — `true` 时用户需先登录再对话。
-- **`TATI_SESSION_TTL_DAYS`** — 会话有效期；共享工作站应缩短。
+- **`TATI_SESSION_TTL_HOURS`** — 会话有效期；默认 `12` 小时。
 
 本地认证**本身不能保护 MCP**：若攻击者到达 MCP 所在网络，可直接调用 MCP，无需经过 TaTi。请将 MCP 置于**防火墙后**或私有网络。
 
