@@ -346,8 +346,8 @@ export function ChatSidebar({
           {!collapsed && `${serverCount} ${t("sidebar.activeMcpServers")}`}
         </div>
         {pulseTotals && (
-          <Link
-            to="/settings"
+          <a
+            href="/settings#pulse"
             className={cn(
               "rounded-2xl px-2 py-1.5 text-xs text-zinc-500 transition-colors hover:bg-zinc-900/6 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
               collapsed ? "flex justify-center" : "flex items-center gap-2",
@@ -367,7 +367,7 @@ export function ChatSidebar({
                 </span>
               </span>
             )}
-          </Link>
+          </a>
         )}
         <Link
           to="/settings"
