@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -79,6 +80,33 @@ function SettingsPage() {
   const sidebar = useSidebarVisibility();
   const canShowSidebar = !(auth.authRequired && !auth.loading && !auth.authenticated);
   const { t } = useI18n();
+  const canManageSettings = !auth.authRequired || auth.user?.role === "admin";
+  const defaultTab = canManageSettings ? "providers" : "account";
+  const [activeTab, setActiveTab] = useState(defaultTab);
+
+  useEffect(() => {
+    const syncTabFromHash = () => {
+      if (window.location.hash === "#pulse" && canManageSettings) {
+        setActiveTab("pulse");
+      } else if (!activeTab) {
+        setActiveTab(defaultTab);
+      }
+    };
+
+    syncTabFromHash();
+    window.addEventListener("hashchange", syncTabFromHash);
+    return () => window.removeEventListener("hashchange", syncTabFromHash);
+  }, [activeTab, canManageSettings, defaultTab]);
+
+  const changeTab = (value: string) => {
+    setActiveTab(value);
+    if (value === "pulse") {
+      window.history.replaceState(null, "", "#pulse");
+    } else if (window.location.hash === "#pulse") {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  };
+
   return (
     <div className="flex h-screen bg-background">
       {auth.loading ? (
@@ -123,11 +151,7 @@ function SettingsPage() {
                       }}
                     />
                   ) : (
-                    <Tabs
-                      defaultValue={
-                        !auth.authRequired || auth.user?.role === "admin" ? "providers" : "account"
-                      }
-                    >
+                    <Tabs value={activeTab} onValueChange={changeTab}>
                       <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-2xl border border-border/60 bg-card/70 p-1.5 shadow-lg shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70">
                         {(!auth.authRequired || auth.user?.role === "admin") && (
                           <TabsTrigger
