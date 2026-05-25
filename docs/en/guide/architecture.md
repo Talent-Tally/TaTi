@@ -23,6 +23,12 @@ Each connector is a **separate process** (often a Docker container) implementing
 
 When the user sends a chat message, the app may invoke those servers depending on configuration and the tools each bridge exposes.
 
+### Example: Tableau + Atlassian
+
+![MCP architecture diagram connecting an MCP client, Tableau MCP, Atlassian MCP, Tableau Server/Cloud, and Confluence](/diagrams/tableau-atlassian-mcp-architecture.png)
+
+This diagram shows the general pattern for business connectors: the **MCP client** orchestrates the exchange with the LLM, then calls specialized MCP servers. **Tableau MCP** turns requests into Tableau API calls (REST, Metadata, VizQL, Pulse), while **Atlassian MCP** handles Confluence/Jira. Responses come back to the LLM as JSON or Markdown before being synthesized for the user.
+
 ### Docker networking
 
 On the same `docker-compose.yml`, services resolve by **name**:

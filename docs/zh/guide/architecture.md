@@ -23,6 +23,12 @@ _图例：HTTP 流向应用；SQL 流向 Postgres（应用数据）；MCP 经可
 
 用户发送对话消息后，应用可根据配置与各桥暴露的工具调用这些服务。
 
+### 示例：Tableau + Atlassian
+
+![连接 MCP client、Tableau MCP、Atlassian MCP、Tableau Server/Cloud 与 Confluence 的 MCP 架构图](/diagrams/tableau-atlassian-mcp-architecture.png)
+
+该图展示业务连接器的通用模式：**MCP client** 负责调度与 LLM 的交互，然后调用专用 MCP server。**Tableau MCP** 将请求转换为 Tableau API 调用（REST、Metadata、VizQL、Pulse），而 **Atlassian MCP** 处理 Confluence/Jira。响应以 JSON 或 Markdown 返回给 LLM，再合成为面向用户的答案。
+
 ### Docker 网络
 
 同一 `docker-compose.yml` 内服务按**名称**解析：
