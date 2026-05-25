@@ -30,6 +30,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-discord": "discord.svg",
   "mcp-email": "email.svg",
   "mcp-atlassian": "atlassian.svg",
+  "mcp-monday": "monday.svg",
   "mcp-github": "github.svg",
   "mcp-gitlab": "gitlab.svg",
   "mcp-dagster": "dagster.svg",
@@ -159,6 +160,13 @@ const services: Svc[] = [
     anchor: "mcp-atlassian",
     hint: "Jira + Confluence",
     detail: "Tickets, pages, contexte delivery et actions multi-étapes via OAuth 2.1.",
+  },
+  {
+    cat: "forge",
+    name: "monday.com",
+    anchor: "mcp-monday",
+    hint: "Work OS & boards",
+    detail: "Items, docs, dashboards, CRM monday et reporting projet via MCP hébergé OAuth.",
   },
   {
     cat: "forge",

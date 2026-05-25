@@ -47,6 +47,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | GitHub                | 8007                | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
 | GitLab                | 8008                | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
 | Atlassian Rovo MCP    | — (HTTPS)           | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
+| monday.com MCP        | — (HTTPS)           | `https://mcp.monday.com/mcp`        | OAuth access token (+ `Api-Version` optionnel)                           |
 | Elasticsearch         | 8009 → 8080 interne | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord               | 8010                | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem            | 8011                | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -685,6 +686,50 @@ Atlassian recommande l’endpoint `/v1/mcp`. Évitez l’ancien endpoint SSE (`/
 :::
 
 **Doc officielle** : [Atlassian Rovo MCP Server](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/)
+
+---
+
+## MCP monday.com {#mcp-monday}
+
+**Rôle** : connecter TaTi au **serveur MCP hébergé monday.com** pour accéder à votre workspace : boards, items, colonnes, mises à jour, monday docs, dashboards et insights. Complément ou alternative à Jira/Atlassian pour la gestion de projet, le CRM monday et les opérations.
+
+**Cas d’usage avec TaTi**
+
+- Reporting projet : résumés de sprint, charge équipe, échéances sur les boards (y compris monday dev).
+- Création et tri de tâches depuis des notes de réunion (owners, priorité, dates).
+- Visibilité cross-équipes : « qu’est-ce qui bloque le lancement ? » sur plusieurs boards.
+- Workflows ops / support : incidents, demandes, checklists avec owners et priorités.
+- CRM monday : leads, deals, pipeline et prochaines étapes depuis des comptes-rendus.
+- Docs : specs, SOPs, rétros en monday docs (workspace ou rattachés à un item).
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **monday.com**.
+2. URL : `https://mcp.monday.com/mcp`.
+3. Headers JSON :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_MONDAY>"
+   }
+   ```
+4. Optionnel — version API monday :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_MONDAY>",
+     "Api-Version": "2026-07"
+   }
+   ```
+5. Activer le serveur, puis **Tester**.
+
+::: warning
+Le MCP monday utilise **OAuth** (consentement au premier connect). Vérifiez **Admin → Permissions → AI Connectors** si la connexion est refusée. TaTi peut appeler l’endpoint avec un Bearer token, mais ne lance pas encore le flow OAuth complet dans l’UI.
+:::
+
+::: tip
+Pour croiser delivery : activez **monday.com** + **GitHub** + éventuellement **Atlassian** ou **HubSpot** dans le même prompt en nommant chaque intégration.
+:::
+
+**Doc officielle** : [Get started with monday MCP](https://support.monday.com/hc/en-us/articles/4328501931921-Get-started-with-monday-MCP) · [Platform MCP overview](https://developer.monday.com/api-reference/docs/monday-mcp-overview)
 
 ---
 

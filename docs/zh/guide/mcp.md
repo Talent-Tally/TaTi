@@ -48,6 +48,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | GitHub            | 8007             | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
 | GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
 | Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
+| monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`        | OAuth access token（可选 `Api-Version` header）                            |
 | Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord           | 8010             | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -304,6 +305,44 @@ TaTi 当前可以使用 Bearer token 调用远程 MCP，但 UI 内还没有 HubS
 4. 启用服务器并点击 **Test**。
 
 Atlassian 使用 OAuth 2.1，并遵循 Atlassian 用户权限。TaTi 当前可以使用 Bearer token 调用该 endpoint，但 UI 内还没有完整 OAuth flow。建议使用 `/v1/mcp`，不要使用旧的 `/v1/sse` endpoint。
+
+---
+
+## MCP monday.com {#mcp-monday}
+
+**角色**：连接 monday.com 官方托管 MCP 服务器，访问 workspace 中的 boards、items、列、更新、monday docs、dashboards 与 insights。适合项目管理、monday CRM 与运营流程，可与 Jira/Atlassian 互补或替代。
+
+**典型用途**：
+
+- 项目报告：sprint 摘要、团队负载、各 board 截止日期（含 monday dev）。
+- 将会议纪要转为结构化任务（负责人、优先级、截止日期）。
+- 跨团队可见性：在多个 board 上分析阻塞项。
+- 运营 / 支持：事件、请求与 checklist。
+- monday CRM：leads、deals、pipeline 与后续步骤。
+- 文档：在 workspace 或 item 上创建 spec、SOP、复盘文档。
+
+**配置**：
+
+1. 在 TaTi 中使用 preset **monday.com**。
+2. URL：`https://mcp.monday.com/mcp`。
+3. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_MONDAY_ACCESS_TOKEN>"
+   }
+   ```
+4. 可选 — API 版本：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_MONDAY_ACCESS_TOKEN>",
+     "Api-Version": "2026-07"
+   }
+   ```
+5. 启用服务器并点击 **Test**。
+
+monday MCP 需要 **OAuth**（首次连接需授权）。若无法连接，请管理员检查 **Admin → Permissions → AI Connectors**。TaTi 可用 Bearer token 调用，但 UI 内尚无完整 OAuth flow。
+
+**官方文档**：[Get started with monday MCP](https://support.monday.com/hc/en-us/articles/4328501931921-Get-started-with-monday-MCP) · [Platform MCP overview](https://developer.monday.com/api-reference/docs/monday-mcp-overview)
 
 ---
 

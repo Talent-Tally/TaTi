@@ -54,6 +54,7 @@ import {
   Activity,
   LineChart,
   Boxes,
+  LayoutGrid,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -179,6 +180,16 @@ const PRESETS: Array<{
     icon: <Workflow className="h-3.5 w-3.5 text-[#0052CC]" />,
     headersTemplate: {
       Authorization: "Bearer YOUR_ATLASSIAN_OAUTH_ACCESS_TOKEN",
+    },
+  },
+  {
+    label: "monday.com",
+    name: "monday.com",
+    url: "https://mcp.monday.com/mcp",
+    hint: "Serveur MCP monday.com hébergé (boards, items, docs, dashboards ; OAuth requis)",
+    icon: <LayoutGrid className="h-3.5 w-3.5 text-[#FF3D57]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_MONDAY_OAUTH_ACCESS_TOKEN",
     },
   },
   {
