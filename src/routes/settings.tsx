@@ -45,7 +45,7 @@ function SettingsScopedStyles() {
         border-radius: 1rem;
         border-color: rgb(15 23 42 / 0.18);
         background: rgb(255 255 255 / 0.58);
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65);
+        box-shadow: none;
       }
       .dark .settings-scope input,
       .dark .settings-scope textarea,
