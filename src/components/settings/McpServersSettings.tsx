@@ -279,6 +279,16 @@ const PRESETS: Array<{
     icon: <Workflow className="h-3.5 w-3.5 text-blue-700" />,
   },
   {
+    label: "Salesforce",
+    name: "Salesforce",
+    url: "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
+    hint: "Serveur MCP Salesforce hébergé (OAuth mcp_api ; utiliser /sandbox/... pour sandbox ou scratch org)",
+    icon: <Cloud className="h-3.5 w-3.5 text-[#00A1E0]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_SALESFORCE_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "OpenMetadata",
     name: "OpenMetadata",
     url: "https://YOUR-OM-INSTANCE/mcp",
@@ -323,6 +333,7 @@ function getServerIcon(name: string): ReactNode {
   if (key.includes("moodle")) return <GraduationCap className="h-3.5 w-3.5 text-orange-600" />;
   if (key.includes("n8n")) return <Workflow className="h-3.5 w-3.5 text-emerald-600" />;
   if (key.includes("mulesoft")) return <Workflow className="h-3.5 w-3.5 text-blue-700" />;
+  if (key.includes("salesforce")) return <Cloud className="h-3.5 w-3.5 text-[#00A1E0]" />;
   if (key.includes("openmetadata")) return <Tags className="h-3.5 w-3.5 text-cyan-700" />;
   if (key.includes("airflow")) return <Workflow className="h-3.5 w-3.5 text-sky-600" />;
   if (key.includes("dbt core")) return <Boxes className="h-3.5 w-3.5 text-amber-600" />;
