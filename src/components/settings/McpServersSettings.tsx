@@ -213,6 +213,26 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "HubSpot",
+    name: "HubSpot",
+    url: "https://mcp.hubspot.com/",
+    hint: "Serveur MCP officiel HubSpot distant (CRM + marketing, OAuth PKCE requis)",
+    icon: <Tags className="h-3.5 w-3.5 text-[#FF7A59]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_HUBSPOT_ACCESS_TOKEN",
+    },
+  },
+  {
+    label: "Salesforce",
+    name: "Salesforce",
+    url: "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
+    hint: "Serveur MCP Salesforce hébergé (OAuth mcp_api ; utiliser /sandbox/... pour sandbox ou scratch org)",
+    icon: <Cloud className="h-3.5 w-3.5 text-[#00A1E0]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_SALESFORCE_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "Elasticsearch",
     name: "Elasticsearch",
     url: "http://mcp-elasticsearch:8080/mcp",
@@ -248,16 +268,6 @@ const PRESETS: Array<{
     icon: <Mail className="h-3.5 w-3.5 text-[#0B996E]" />,
     headersTemplate: {
       Authorization: "Bearer YOUR_BREVO_MCP_TOKEN",
-    },
-  },
-  {
-    label: "HubSpot",
-    name: "HubSpot",
-    url: "https://mcp.hubspot.com/",
-    hint: "Serveur MCP officiel HubSpot distant (CRM + marketing, OAuth PKCE requis)",
-    icon: <Tags className="h-3.5 w-3.5 text-[#FF7A59]" />,
-    headersTemplate: {
-      Authorization: "Bearer YOUR_HUBSPOT_ACCESS_TOKEN",
     },
   },
   {
@@ -328,16 +338,6 @@ const PRESETS: Array<{
     url: "http://mcp-mulesoft:8023/mcp",
     hint: "MuleSoft DX MCP Server officiel via bridge local HTTP (ANYPOINT_CLIENT_ID/SECRET)",
     icon: <Workflow className="h-3.5 w-3.5 text-blue-700" />,
-  },
-  {
-    label: "Salesforce",
-    name: "Salesforce",
-    url: "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
-    hint: "Serveur MCP Salesforce hébergé (OAuth mcp_api ; utiliser /sandbox/... pour sandbox ou scratch org)",
-    icon: <Cloud className="h-3.5 w-3.5 text-[#00A1E0]" />,
-    headersTemplate: {
-      Authorization: "Bearer YOUR_SALESFORCE_ACCESS_TOKEN",
-    },
   },
   {
     label: "OpenMetadata",
@@ -813,8 +813,10 @@ function AddServerDialog({ onCreated }: { onCreated: () => void }) {
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label className="text-xs mb-1.5 block">Presets</Label>
-            <div className="flex flex-wrap gap-1.5">
+            <Label className="text-xs mb-1.5 block">
+              Presets ({PRESETS.length}) — faites défiler si besoin
+            </Label>
+            <div className="max-h-44 overflow-y-auto flex flex-wrap gap-1.5 pr-1">
               {PRESETS.map((p) => (
                 <button
                   key={p.label}
