@@ -97,6 +97,7 @@ Groupes principaux dans `.env.example` :
 - **Metabase** — `https://<votre-metabase>/api/mcp` + access token OAuth 2.0 en header `Authorization: Bearer …` ; vérifier `MB_SITE_URL` côté Metabase.
 - **Tableau** — service `mcp-tableau` (`MCP_TABLEAU_PORT=8024`) ; URL TaTi `http://mcp-tableau:3927/tableau-mcp` ; variables `TABLEAU_SERVER_URL`, `TABLEAU_SITE_NAME`, `TABLEAU_PAT_NAME`, `TABLEAU_PAT_VALUE` (ou OAuth via `TABLEAU_MCP_OAUTH_ISSUER`).
 - **Zendesk** — `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`, `MCP_ZENDESK_PORT` pour le bridge local `mcp-zendesk`.
+- **ServiceNow** — `SERVICENOW_INSTANCE_URL`, `SERVICENOW_USERNAME`, `SERVICENOW_PASSWORD` ou `SERVICENOW_TOKEN` / OAuth, `MCP_SERVICENOW_PORT` pour le bridge local `mcp-servicenow`.
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + jeton MCP en header `Authorization: Bearer …` (Paramètres → Serveurs MCP).
 - **HubSpot** — `https://mcp.hubspot.com/` + access token OAuth HubSpot en header `Authorization: Bearer …` (OAuth PKCE requis).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` pour le bridge local `mcp-mulesoft`.

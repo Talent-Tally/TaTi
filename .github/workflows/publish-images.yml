@@ -194,6 +194,9 @@ jobs:
           - image: tati-mcp-zendesk
             context: ./mcp-zendesk
             dockerfile: ./mcp-zendesk/Dockerfile
+          - image: tati-mcp-servicenow
+            context: ./mcp-servicenow
+            dockerfile: ./mcp-servicenow/Dockerfile
 
     steps:
       - uses: actions/checkout@v4

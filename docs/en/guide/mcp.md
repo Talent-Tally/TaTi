@@ -71,6 +71,7 @@ The **ports** below are **default host ports** from `.env.example`. You can chan
 | Salesforce Hosted MCP   | — (HTTPS)            | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | HubSpot MCP             | — (HTTPS)            | `https://mcp.hubspot.com/`            | HubSpot MCP auth app + OAuth access token                                |
 | Zendesk MCP             | 8025                 | `http://mcp-zendesk:8025/mcp`         | `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`                  |
+| ServiceNow MCP          | 8026                 | `http://mcp-servicenow:8026/mcp`      | `SERVICENOW_INSTANCE_URL`, basic/token/OAuth auth                        |
 | Datadog                 | — (HTTPS)            | See Datadog section                   | `MCP_DATADOG_*` + headers                                                |
 | Brevo                   | — (HTTPS)            | See Brevo section                     | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (Bearer header)               |
 | Google Gmail / Calendar | — (HTTPS)            | Google MCP endpoints                  | `GOOGLE_*`, OAuth                                                        |
@@ -540,6 +541,75 @@ This server can write to Zendesk (`create_ticket`, `create_ticket_comment`, `upd
 :::
 
 **Docs / resources**: [reminia/zendesk-mcp-server](https://github.com/reminia/zendesk-mcp-server)
+
+---
+
+## MCP ServiceNow {#mcp-servicenow}
+
+**Role**: connect TaTi to **ServiceNow** through [`michaelbuckner/servicenow-mcp`](https://github.com/michaelbuckner/servicenow-mcp), an open-source MCP server. The upstream server runs over `stdio`, so TaTi uses the local Docker bridge `mcp-servicenow` to expose an HTTP `/mcp` endpoint compatible with the app.
+
+**Typical use with TaTi**
+
+- Search incidents, users, Knowledge articles, and ServiceNow records.
+- Read available tables, schemas, and table records.
+- Create or update incidents.
+- Add customer-visible comments or internal work notes.
+- Run natural language searches and updates.
+- Update ServiceNow scripts (script includes, business rules, client scripts) carefully.
+
+**Exposed resources**
+
+- `servicenow://incidents` and `servicenow://incidents/{number}`
+- `servicenow://users`
+- `servicenow://knowledge`
+- `servicenow://tables` and `servicenow://tables/{table}`
+- `servicenow://schema/{table}`
+
+**Exposed tools**
+
+- `create_incident`
+- `update_incident`
+- `search_records`
+- `get_record`
+- `perform_query`
+- `add_comment`
+- `add_work_notes`
+- `natural_language_search`
+- `natural_language_update`
+- `update_script`
+
+**ServiceNow setup**
+
+1. Create or choose a technical account with API access.
+2. Limit roles to the expected scope (incidents, knowledge, tables/scripts only if needed).
+3. Choose authentication: basic auth, token, or OAuth client credentials + username/password.
+
+**TaTi setup**
+
+1. Fill `.env`:
+
+```bash
+SERVICENOW_INSTANCE_URL=https://your-instance.service-now.com/
+SERVICENOW_USERNAME=
+SERVICENOW_PASSWORD=
+# Alternative: SERVICENOW_TOKEN or SERVICENOW_CLIENT_ID/SECRET + username/password
+SERVICENOW_TOKEN=
+SERVICENOW_CLIENT_ID=
+SERVICENOW_CLIENT_SECRET=
+MCP_SERVICENOW_PORT=8026
+```
+
+2. Start or restart the `mcp-servicenow` container.
+3. **Settings → MCP Servers** → preset **ServiceNow**.
+4. URL: `http://mcp-servicenow:8026/mcp`.
+5. Headers JSON: leave empty; ServiceNow authentication is handled by the container through `.env`.
+6. Enable the server, then **Test**.
+
+::: warning
+This server can modify ServiceNow (`create_incident`, `update_incident`, `add_comment`, `add_work_notes`, `natural_language_update`, `update_script`). Use a restricted technical account and avoid script permissions in production without guardrails.
+:::
+
+**Docs / resources**: [michaelbuckner/servicenow-mcp](https://github.com/michaelbuckner/servicenow-mcp) · [ServiceNow MCP Client](https://www.servicenow.com/docs/)
 
 ---
 
