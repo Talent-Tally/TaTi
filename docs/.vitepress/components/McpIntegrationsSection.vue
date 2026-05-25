@@ -33,6 +33,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-gitlab": "gitlab.svg",
   "mcp-dagster": "dagster.svg",
   "mcp-airflow": "airflow.svg",
+  "mcp-mulesoft": "mulesoft.svg",
   "mcp-aws": "aws.svg",
   "mcp-azure": "azure.svg",
   "mcp-gcp": "gcp.svg",
@@ -169,6 +170,13 @@ const services: Svc[] = [
     anchor: "mcp-airflow",
     hint: "REST Airflow",
     detail: "DAGs, tâches, runs ; trigger / pause si AIRFLOW_ALLOW_MUTATIONS.",
+  },
+  {
+    cat: "forge",
+    name: "MuleSoft",
+    anchor: "mcp-mulesoft",
+    hint: "Anypoint Platform",
+    detail: "Applications Mule, Exchange, Runtime Manager et Monitoring via Connected App.",
   },
   {
     cat: "cloud",
