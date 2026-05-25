@@ -203,6 +203,16 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "Metabase",
+    name: "Metabase",
+    url: "https://YOUR-METABASE-URL/api/mcp",
+    hint: "MCP intégré à Metabase 0.61+ (questions, dashboards, métriques ; OAuth 2.0)",
+    icon: <BarChart3 className="h-3.5 w-3.5 text-[#509EE3]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_METABASE_OAUTH_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "Elasticsearch",
     name: "Elasticsearch",
     url: "http://mcp-elasticsearch:8080/mcp",

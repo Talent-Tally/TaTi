@@ -42,6 +42,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | 连接器            | 主机端口（默认） | 典型 URL（Compose 网络）            | 关键变量                                                                 |
 | ----------------- | ---------------- | ----------------------------------- | ------------------------------------------------------------------------ |
 | OpenMetadata      | 8001             | `http://mcp-openmetadata:8001/mcp`  | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
+| Metabase MCP      | —（HTTPS）       | `https://YOUR-METABASE/api/mcp`     | OAuth 2.0 access token，Metabase 侧 `MB_SITE_URL`                        |
 | PostgreSQL        | 8002             | `http://mcp-postgres:8002/mcp`      | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
 | PDF               | 8003             | `http://mcp-pdf:8003/mcp`           | `MCP_PDF_PUBLIC_BASE_URL`                                                |
 | Notion            | 8004             | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
@@ -85,6 +86,46 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 ::: warning
 目录写入敏感：在流程验证前保持 `OPENMETADATA_ALLOW_MUTATIONS=false`。
 :::
+
+---
+
+## MCP Metabase {#mcp-metabase}
+
+**角色**：连接 Metabase 实例内置的 MCP 服务器（`/api/mcp`），用于探索 BI 元数据、查询 tables 与 metrics、创建 questions，并生成 dashboards。返回结果受授权用户在 Metabase 中的权限限制。
+
+**典型用途**：
+
+- 用关键词或自然语言搜索 tables、metrics 与 Metabase questions。
+- 通过 `construct_query`、`execute_query` 或 `query` 构造并执行受控查询。
+- 根据业务 brief 创建 questions 与 dashboards。
+- 使用真实 table 名、字段与示例值生成 file-based dashboards。
+- 将 Metabase 指标上下文与 Slack、Linear、GitHub、Jira 或 monday.com 结合解释 KPI。
+
+**Metabase 配置**：
+
+1. 使用支持 AI/MCP 的 Metabase **0.61+**。
+2. 打开 **Admin → AI → MCP**。
+3. 启用 **MCP server**。
+4. 允许需要的客户端（Cursor / VS Code、Claude、ChatGPT），或添加 self-hosted 客户端域名。
+5. 确认 **Site URL** 或 `MB_SITE_URL` 与 TaTi 使用的公网 URL 完全一致。
+
+**TaTi 配置**：
+
+1. 在 TaTi 中使用 preset **Metabase**。
+2. 将 URL 替换为你的 endpoint：`https://<your-metabase>/api/mcp`。
+3. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_METABASE_ACCESS_TOKEN>"
+   }
+   ```
+4. 启用服务器并点击 **Test**。
+
+Metabase 使用内置 OAuth 2.0 server。TaTi 可以使用 Bearer token 调用该 endpoint，但 UI 内还没有完整 OAuth flow。若 OAuth 没有显示授权页就失败，请先检查 `MB_SITE_URL` / **Site URL**。
+
+**暴露工具**：`search`、`get_table`、`get_table_field_values`、`get_metric`、`get_metric_field_values`、`construct_query`、`execute_query`、`query`、`create_question`、`create_dashboard`。
+
+**官方文档**：[Metabase MCP server](https://www.metabase.com/docs/latest/ai/mcp-server)
 
 ---
 

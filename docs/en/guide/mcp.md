@@ -42,6 +42,7 @@ The **ports** below are **default host ports** from `.env.example`. You can chan
 | Connector               | Host port (default)  | Typical URL (Compose network)       | Key variables                                                            |
 | ----------------------- | -------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
 | OpenMetadata            | 8001                 | `http://mcp-openmetadata:8001/mcp`  | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
+| Metabase MCP            | — (HTTPS)            | `https://YOUR-METABASE/api/mcp`     | OAuth 2.0 access token, `MB_SITE_URL` in Metabase                        |
 | PostgreSQL              | 8002                 | `http://mcp-postgres:8002/mcp`      | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
 | PDF                     | 8003                 | `http://mcp-pdf:8003/mcp`           | `MCP_PDF_PUBLIC_BASE_URL`                                                |
 | Notion                  | 8004                 | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
@@ -88,6 +89,50 @@ The sections below cover **role**, **typical use**, **what the bridge usually ex
 ::: warning
 Catalog mutations are sensitive: keep `OPENMETADATA_ALLOW_MUTATIONS=false` until flows are validated.
 :::
+
+---
+
+## MCP Metabase {#mcp-metabase}
+
+**Role**: connect TaTi to the **MCP server built into your Metabase instance** (`/api/mcp`) to explore BI metadata, query tables and metrics, create questions, and build dashboards. Results are scoped to the permissions of the Metabase user who authorizes the client.
+
+**Typical use with TaTi**
+
+- Search tables, metrics, and Metabase questions by keyword or natural language.
+- Construct and execute controlled queries through `construct_query`, `execute_query`, or `query`.
+- Create questions and dashboards from a business brief.
+- Prepare file-based dashboards using real table names, fields, and sample values.
+- Combine Metabase context with Slack, Linear, GitHub, Jira, or monday.com to explain a KPI.
+
+**Setup in Metabase**
+
+1. Use Metabase **0.61+** with AI/MCP features available.
+2. Go to **Admin → AI → MCP**.
+3. Enable **MCP server**.
+4. Allow the needed clients (Cursor / VS Code, Claude, ChatGPT) or add your self-hosted client domain.
+5. Make sure **Site URL** or `MB_SITE_URL` exactly matches the public URL used by TaTi.
+
+**Setup in TaTi**
+
+1. **Settings → MCP Servers** → preset **Metabase**.
+2. Replace the URL with your endpoint: `https://<your-metabase>/api/mcp`.
+3. Headers JSON:
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_METABASE_ACCESS_TOKEN>"
+   }
+   ```
+4. Enable the server, then **Test**.
+
+::: warning
+Metabase runs its own embedded OAuth 2.0 server. TaTi can call the endpoint with a Bearer token but does not run the full OAuth flow in the UI yet. If OAuth fails without a consent screen, check `MB_SITE_URL` / **Site URL** first.
+:::
+
+**Exposed tools**
+
+`search`, `get_table`, `get_table_field_values`, `get_metric`, `get_metric_field_values`, `construct_query`, `execute_query`, `query`, `create_question`, `create_dashboard`.
+
+**Official docs**: [Metabase MCP server](https://www.metabase.com/docs/latest/ai/mcp-server)
 
 ---
 

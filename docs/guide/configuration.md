@@ -94,6 +94,7 @@ Groupes principaux dans `.env.example` :
 - **Atlassian / Jira + Confluence** — `https://mcp.atlassian.com/v1/mcp` + access token OAuth 2.1 en header `Authorization: Bearer …`.
 - **monday.com** — `https://mcp.monday.com/mcp` + access token OAuth en header `Authorization: Bearer …` (header `Api-Version` optionnel).
 - **Linear** — `https://mcp.linear.app/mcp` + access token OAuth 2.1 en header `Authorization: Bearer …`.
+- **Metabase** — `https://<votre-metabase>/api/mcp` + access token OAuth 2.0 en header `Authorization: Bearer …` ; vérifier `MB_SITE_URL` côté Metabase.
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + jeton MCP en header `Authorization: Bearer …` (Paramètres → Serveurs MCP).
 - **HubSpot** — `https://mcp.hubspot.com/` + access token OAuth HubSpot en header `Authorization: Bearer …` (OAuth PKCE requis).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` pour le bridge local `mcp-mulesoft`.
