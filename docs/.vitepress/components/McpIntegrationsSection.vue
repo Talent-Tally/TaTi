@@ -48,6 +48,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-datadog": "datadog.svg",
   "mcp-brevo": "brevo.svg",
   "mcp-hubspot": "hubspot.svg",
+  "mcp-zendesk": "zendesk.svg",
   "mcp-n8n": "n8n.svg",
   "mcp-google": "google.svg",
   "mcp-moodle": "moodle.svg",
@@ -171,6 +172,13 @@ const services: Svc[] = [
     anchor: "mcp-hubspot",
     hint: "CRM & marketing",
     detail: "Contacts, companies, deals, tickets, activités et campagnes via OAuth PKCE.",
+  },
+  {
+    cat: "comms",
+    name: "Zendesk",
+    anchor: "mcp-zendesk",
+    hint: "Support & tickets",
+    detail: "Tickets, commentaires et Help Center via zendesk-mcp-server en bridge local.",
   },
   {
     cat: "forge",

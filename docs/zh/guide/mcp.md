@@ -68,6 +68,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | Prometheus        | 8021             | `http://mcp-prometheus:8021/mcp`      | `MCP_PROMETHEUS_*`                                                       |
 | Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | HubSpot MCP       | —（HTTPS）       | `https://mcp.hubspot.com/`            | HubSpot MCP auth app + OAuth access token                                |
+| Zendesk MCP       | 8025             | `http://mcp-zendesk:8025/mcp`         | `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`                  |
 | Datadog           | —（HTTPS）       | 见 Datadog 小节                       | `MCP_DATADOG_*` + 头字段                                                 |
 | Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                       | `GOOGLE_*`, OAuth                                                        |
 | Moodle            | —（HTTPS）       | Moodle 插件 URL                       | `MCP_MOODLE_*`                                                           |
@@ -389,6 +390,49 @@ https://tableau-mcp.example.com/tableau-mcp
    ```
 
 TaTi 当前可以使用 Bearer token 调用远程 MCP，但 UI 内还没有 HubSpot OAuth PKCE flow。可先用 MCP Inspector 或专用 OAuth 集成生成 token。
+
+---
+
+## MCP Zendesk {#mcp-zendesk}
+
+**角色**：通过 [`reminia/zendesk-mcp-server`](https://github.com/reminia/zendesk-mcp-server) 连接 **Zendesk Support**。上游服务器使用 `stdio`，因此 TaTi 通过本地 Docker bridge `mcp-zendesk` 暴露应用可调用的 HTTP `/mcp` endpoint。
+
+**典型用途**：
+
+- 分析 ticket 趋势：数量、重复主题、摩擦点、升级情况。
+- 总结对话，并建议 tags、分类或 triage 动作。
+- 读取最近 tickets、获取指定 ticket、查看 ticket comments。
+- 创建 tickets、添加 comments、更新 status、priority、assignee、tags 或 custom fields。
+- 根据重复客户问题发现 Help Center 文档缺口。
+
+**暴露的工具**：
+
+- `get_tickets`：分页、排序列出最新 tickets。
+- `get_ticket`：按 ID 获取 ticket。
+- `get_ticket_comments`：获取 ticket comments。
+- `create_ticket_comment`：添加 public 或 private comment。
+- `create_ticket`：创建 ticket，支持 subject、description、priority、type、tags 与 custom fields。
+- `update_ticket`：更新 status、priority、type、assignee、requester、tags、custom fields 或 due date。
+
+服务器还暴露 `zendesk://knowledge-base` resource，用于 Help Center articles，并提供 `analyze-ticket` 与 `draft-ticket-response` prompts。
+
+**Zendesk 配置**：
+
+1. 创建或选择一个 Zendesk technical user。
+2. 生成 Zendesk API key。
+3. 在 `.env` 中填写：`ZENDESK_SUBDOMAIN`、`ZENDESK_EMAIL`、`ZENDESK_API_KEY`。
+
+**TaTi 配置**：
+
+1. 使用 Docker Compose 启动或重启 `mcp-zendesk` container。
+2. 在 TaTi 中使用 preset **Zendesk**。
+3. URL：`http://mcp-zendesk:8025/mcp`。
+4. Headers JSON 留空；Zendesk 认证由 container 通过 `.env` 处理。
+5. 启用服务器并点击 **Test**。
+
+该服务器可以写入 Zendesk（`create_ticket`、`create_ticket_comment`、`update_ticket`）。如果想缩小权限范围，请使用权限受限的 technical account。
+
+**文档 / 资源**：[reminia/zendesk-mcp-server](https://github.com/reminia/zendesk-mcp-server)
 
 ---
 

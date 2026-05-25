@@ -230,6 +230,13 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "Zendesk",
+    name: "Zendesk",
+    url: "http://mcp-zendesk:8025/mcp",
+    hint: "reminia/zendesk-mcp-server via bridge local (tickets, commentaires, Help Center)",
+    icon: <MessageSquare className="h-3.5 w-3.5 text-[#03363D]" />,
+  },
+  {
     label: "Salesforce",
     name: "Salesforce",
     url: "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",

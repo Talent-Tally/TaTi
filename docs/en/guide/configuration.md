@@ -96,6 +96,7 @@ Main groups in `.env.example`:
 - **Linear** — `https://mcp.linear.app/mcp` + OAuth 2.1 access token as `Authorization: Bearer …` header.
 - **Metabase** — `https://<your-metabase>/api/mcp` + OAuth 2.0 access token as `Authorization: Bearer …` header; check `MB_SITE_URL` in Metabase.
 - **Tableau** — `mcp-tableau` service (`MCP_TABLEAU_PORT=8024`); TaTi URL `http://mcp-tableau:3927/tableau-mcp`; vars `TABLEAU_SERVER_URL`, `TABLEAU_SITE_NAME`, `TABLEAU_PAT_NAME`, `TABLEAU_PAT_VALUE` (or OAuth via `TABLEAU_MCP_OAUTH_ISSUER`).
+- **Zendesk** — `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`, `MCP_ZENDESK_PORT` for the local `mcp-zendesk` bridge.
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + MCP token as `Authorization: Bearer …` header (Settings → MCP servers).
 - **HubSpot** — `https://mcp.hubspot.com/` + HubSpot OAuth access token as `Authorization: Bearer …` header (OAuth PKCE required).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` for the local `mcp-mulesoft` bridge.
