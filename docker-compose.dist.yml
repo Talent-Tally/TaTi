@@ -327,5 +327,26 @@ services:
     ports:
       - "${MCP_MULESOFT_PORT:-8023}:8023"
 
+  mcp-tableau:
+    image: node:20-alpine
+    container_name: mcp-tableau
+    restart: unless-stopped
+    working_dir: /app
+    command: ["npx", "-y", "@tableau/mcp-server@latest"]
+    environment:
+      TRANSPORT: http
+      HOST: 0.0.0.0
+      PORT: 3927
+      AUTH: ${TABLEAU_MCP_AUTH:-pat}
+      DANGEROUSLY_DISABLE_OAUTH: ${TABLEAU_MCP_DISABLE_OAUTH:-true}
+      SERVER: ${TABLEAU_SERVER_URL:-}
+      SITE_NAME: ${TABLEAU_SITE_NAME:-}
+      PAT_NAME: ${TABLEAU_PAT_NAME:-}
+      PAT_VALUE: ${TABLEAU_PAT_VALUE:-}
+      OAUTH_ISSUER: ${TABLEAU_MCP_OAUTH_ISSUER:-}
+      CORS_ORIGIN_CONFIG: ${TABLEAU_MCP_CORS_ORIGIN:-true}
+    ports:
+      - "${MCP_TABLEAU_PORT:-8024}:3927"
+
 volumes:
   postgres_data:

@@ -38,40 +38,41 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 
 ## Tableau récapitulatif
 
-| Connecteur            | Port hôte (défaut)  | URL type (dans le réseau Compose)   | Variables clés                                                           |
-| --------------------- | ------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| OpenMetadata          | 8001                | `http://mcp-openmetadata:8001/mcp`  | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
-| Metabase MCP          | — (HTTPS)           | `https://YOUR-METABASE/api/mcp`     | OAuth 2.0 access token, `MB_SITE_URL` côté Metabase                      |
-| PostgreSQL            | 8002                | `http://mcp-postgres:8002/mcp`      | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
-| PDF                   | 8003                | `http://mcp-pdf:8003/mcp`           | `MCP_PDF_PUBLIC_BASE_URL`                                                |
-| Notion                | 8004                | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
-| GitHub                | 8007                | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
-| GitLab                | 8008                | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
-| Atlassian Rovo MCP    | — (HTTPS)           | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
-| monday.com MCP        | — (HTTPS)           | `https://mcp.monday.com/mcp`        | OAuth access token (+ `Api-Version` optionnel)                           |
-| Linear MCP            | — (HTTPS)           | `https://mcp.linear.app/mcp`        | OAuth 2.1 access token                                                   |
-| Elasticsearch         | 8009 → 8080 interne | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
-| Discord               | 8010                | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
-| Filesystem            | 8011                | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
-| AWS                   | 8012                | `http://mcp-aws:8012/mcp`           | `AWS_*`                                                                  |
-| Azure                 | 8013                | `http://mcp-azure:8013/mcp`         | `AZURE_*`                                                                |
-| GCP                   | 8014                | `http://mcp-gcp:8014/mcp`           | `GCP_*`                                                                  |
-| Email SMTP            | 8015                | `http://mcp-email:8015/mcp`         | `SMTP_*`                                                                 |
-| Dagster               | 8016                | `http://mcp-dagster:8016/mcp`       | `DAGSTER_GRAPHQL_URL`, `DAGSTER_API_TOKEN`                               |
-| Apache Airflow        | 8017                | `http://mcp-airflow:8017/mcp`       | `AIRFLOW_BASE_URL`, `AIRFLOW_USERNAME` / `AIRFLOW_PASSWORD`              |
-| dbt Cloud             | 8018                | `http://mcp-dbt:8018/mcp`           | `DBT_CLOUD_DISCOVERY_URL`, `DBT_CLOUD_TOKEN`, `DBT_CLOUD_ENVIRONMENT_ID` |
-| dbt Core              | 8019                | `http://mcp-dbt-core:8019/mcp`      | `DBT_CORE_HOST_PROJECT`, `DBT_PROFILES_DIR`, `DBT_ALLOW_MUTATIONS`       |
-| Slack                 | 8006                | `http://mcp-slack:8006/mcp`         | `MCP_SLACK_*`                                                            |
-| Grafana               | 8020                | `http://mcp-grafana:8020/mcp`       | `MCP_GRAFANA_*`                                                          |
-| Prometheus            | 8021                | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
-| n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
-| MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`      | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
-| Salesforce Hosted MCP | — (HTTPS)           | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
-| HubSpot MCP           | — (HTTPS)           | `https://mcp.hubspot.com/`          | MCP auth app HubSpot + access token OAuth                                |
-| Datadog               | — (HTTPS)           | Voir section Datadog                | `MCP_DATADOG_*` + headers                                                |
-| Brevo                 | — (HTTPS)           | Voir section Brevo                  | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
-| Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                | `GOOGLE_*`, OAuth                                                        |
-| Moodle                | — (HTTPS)           | URL du plugin Moodle                | `MCP_MOODLE_*`                                                           |
+| Connecteur            | Port hôte (défaut)  | URL type (dans le réseau Compose)     | Variables clés                                                           |
+| --------------------- | ------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| OpenMetadata          | 8001                | `http://mcp-openmetadata:8001/mcp`    | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
+| Metabase MCP          | — (HTTPS)           | `https://YOUR-METABASE/api/mcp`       | OAuth 2.0 access token, `MB_SITE_URL` côté Metabase                      |
+| Tableau MCP           | 8024 → 3927 interne | `http://mcp-tableau:3927/tableau-mcp` | `TABLEAU_SERVER_URL`, `TABLEAU_SITE_NAME`, `TABLEAU_PAT_*` (ou OAuth)    |
+| PostgreSQL            | 8002                | `http://mcp-postgres:8002/mcp`        | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
+| PDF                   | 8003                | `http://mcp-pdf:8003/mcp`             | `MCP_PDF_PUBLIC_BASE_URL`                                                |
+| Notion                | 8004                | `http://mcp-notion:8004/mcp`          | `MCP_NOTION_TOKEN`                                                       |
+| GitHub                | 8007                | `http://mcp-github:8007/mcp`          | `MCP_GITHUB_TOKEN`                                                       |
+| GitLab                | 8008                | `http://mcp-gitlab:8008/mcp`          | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
+| Atlassian Rovo MCP    | — (HTTPS)           | `https://mcp.atlassian.com/v1/mcp`    | OAuth 2.1 access token                                                   |
+| monday.com MCP        | — (HTTPS)           | `https://mcp.monday.com/mcp`          | OAuth access token (+ `Api-Version` optionnel)                           |
+| Linear MCP            | — (HTTPS)           | `https://mcp.linear.app/mcp`          | OAuth 2.1 access token                                                   |
+| Elasticsearch         | 8009 → 8080 interne | `http://mcp-elasticsearch:8080/mcp`   | `MCP_ELASTICSEARCH_*`                                                    |
+| Discord               | 8010                | `http://mcp-discord:8010/mcp`         | `MCP_DISCORD_*`                                                          |
+| Filesystem            | 8011                | `http://mcp-filesystem:8011/mcp`      | `MCP_FILESYSTEM_ROOT`                                                    |
+| AWS                   | 8012                | `http://mcp-aws:8012/mcp`             | `AWS_*`                                                                  |
+| Azure                 | 8013                | `http://mcp-azure:8013/mcp`           | `AZURE_*`                                                                |
+| GCP                   | 8014                | `http://mcp-gcp:8014/mcp`             | `GCP_*`                                                                  |
+| Email SMTP            | 8015                | `http://mcp-email:8015/mcp`           | `SMTP_*`                                                                 |
+| Dagster               | 8016                | `http://mcp-dagster:8016/mcp`         | `DAGSTER_GRAPHQL_URL`, `DAGSTER_API_TOKEN`                               |
+| Apache Airflow        | 8017                | `http://mcp-airflow:8017/mcp`         | `AIRFLOW_BASE_URL`, `AIRFLOW_USERNAME` / `AIRFLOW_PASSWORD`              |
+| dbt Cloud             | 8018                | `http://mcp-dbt:8018/mcp`             | `DBT_CLOUD_DISCOVERY_URL`, `DBT_CLOUD_TOKEN`, `DBT_CLOUD_ENVIRONMENT_ID` |
+| dbt Core              | 8019                | `http://mcp-dbt-core:8019/mcp`        | `DBT_CORE_HOST_PROJECT`, `DBT_PROFILES_DIR`, `DBT_ALLOW_MUTATIONS`       |
+| Slack                 | 8006                | `http://mcp-slack:8006/mcp`           | `MCP_SLACK_*`                                                            |
+| Grafana               | 8020                | `http://mcp-grafana:8020/mcp`         | `MCP_GRAFANA_*`                                                          |
+| Prometheus            | 8021                | `http://mcp-prometheus:8021/mcp`      | `MCP_PROMETHEUS_*`                                                       |
+| n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`             | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
+| MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`        | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
+| Salesforce Hosted MCP | — (HTTPS)           | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
+| HubSpot MCP           | — (HTTPS)           | `https://mcp.hubspot.com/`            | MCP auth app HubSpot + access token OAuth                                |
+| Datadog               | — (HTTPS)           | Voir section Datadog                  | `MCP_DATADOG_*` + headers                                                |
+| Brevo                 | — (HTTPS)           | Voir section Brevo                    | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
+| Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                  | `GOOGLE_*`, OAuth                                                        |
+| Moodle                | — (HTTPS)           | URL du plugin Moodle                  | `MCP_MOODLE_*`                                                           |
 
 Les sections suivantes détaillent **rôle**, **cas d’usage**, **ce que le pont expose en général**, puis **configuration** et **pièges courants**.
 
@@ -144,6 +145,78 @@ Metabase utilise son propre serveur OAuth 2.0 embarqué. TaTi peut appeler l’e
 `search`, `get_table`, `get_table_field_values`, `get_metric`, `get_metric_field_values`, `construct_query`, `execute_query`, `query`, `create_question`, `create_dashboard`.
 
 **Doc officielle** : [Metabase MCP server](https://www.metabase.com/docs/latest/ai/mcp-server)
+
+---
+
+## MCP Tableau {#mcp-tableau}
+
+**Rôle** : connecter TaTi au **serveur MCP officiel Tableau** (`@tableau/mcp-server`) pour explorer Tableau Cloud ou Tableau Server : datasources publiées, workbooks, projects, views, custom views, requêtes VizQL Data Service, métadonnées et Tableau Pulse.
+
+**Cas d’usage avec TaTi**
+
+- Lister et rechercher datasources, workbooks, projects et views Tableau.
+- Lire les métadonnées de champs d’une datasource publiée.
+- Exécuter une requête VizQL via `query-datasource`.
+- Récupérer des données CSV ou images de views et custom views.
+- Interroger Tableau Pulse : metric definitions, metrics, subscriptions, insight bundles et insight briefs.
+- Croiser des KPI Tableau avec Metabase, Slack, Linear, Jira, GitHub ou monday.com.
+
+**Architecture MCP : Tableau + Atlassian**
+
+![Schéma d’architecture MCP reliant un client MCP, Tableau MCP, Atlassian MCP, Tableau Server/Cloud et Confluence](/diagrams/tableau-atlassian-mcp-architecture.png)
+
+Dans ce modèle, le **client MCP** (Cursor, Claude Desktop, VS Code ou TaTi) orchestre les appels : le LLM choisit les outils à interroger, puis le client transmet les requêtes au serveur adapté. **Tableau MCP** transforme les demandes en appels vers Tableau Server/Cloud (REST, Metadata, VizQL, Pulse), tandis qu’**Atlassian MCP** relaie les actions vers Confluence/Jira. Le LLM reçoit des réponses structurées en JSON/Markdown et les combine pour produire une réponse utilisateur.
+
+**Déploiement du serveur Tableau MCP**
+
+Le serveur officiel n’est pas un endpoint SaaS unique : il faut lancer `@tableau/mcp-server` et l’exposer en **Streamable HTTP** pour que TaTi puisse l’appeler.
+
+Configuration typique :
+
+```env
+TRANSPORT=http
+PORT=3927
+SERVER=https://<votre-tableau-cloud-ou-server>
+SITE_NAME=<content-url-du-site>
+PAT_NAME=<nom-du-personal-access-token>
+PAT_VALUE=<valeur-du-token>
+```
+
+En déploiement multi-utilisateur, Tableau recommande OAuth :
+
+```env
+TRANSPORT=http
+OAUTH_ISSUER=https://tableau-mcp.example.com
+```
+
+L’endpoint HTTP du MCP est généralement :
+
+```txt
+https://tableau-mcp.example.com/tableau-mcp
+```
+
+**Configuration Compose + `.env`**
+
+1. Renseigner dans `.env` : `TABLEAU_SERVER_URL`, `TABLEAU_SITE_NAME`, `TABLEAU_PAT_NAME`, `TABLEAU_PAT_VALUE`.
+2. Démarrer le service : `docker compose up -d mcp-tableau`.
+3. Le conteneur lance `@tableau/mcp-server` avec `TRANSPORT=http` sur le port **3927** (hôte **8024**).
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **Tableau**.
+2. URL par défaut en Compose : `http://mcp-tableau:3927/tableau-mcp`.
+3. Headers JSON : laisser vide en mode PAT (l’auth Tableau est gérée par le conteneur `mcp-tableau`).
+4. Activer le serveur, puis **Tester**.
+
+::: warning
+Ne pointez pas TaTi directement vers `https://online.tableau.com` ou votre URL Tableau Server : il faut pointer vers le **serveur MCP Tableau** qui relaie ensuite vers les APIs Tableau (REST, Metadata, VDS, Pulse).
+:::
+
+**Outils exposés**
+
+`list-datasources`, `list-workbooks`, `list-projects`, `list-views`, `list-custom-views`, `get-datasource-metadata`, `get-workbook`, `get-view-data`, `get-view-image`, `get-custom-view-data`, `get-custom-view-image`, `query-datasource`, `search-content`, `list-all-pulse-metric-definitions`, `generate-pulse-insight-brief`.
+
+**Doc officielle** : [Tableau MCP](https://tableau.github.io/tableau-mcp/) · [GitHub tableau/tableau-mcp](https://github.com/tableau/tableau-mcp)
 
 ---
 

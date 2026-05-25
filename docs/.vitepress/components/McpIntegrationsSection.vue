@@ -23,6 +23,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-dbt-core": "dbt.svg",
   "mcp-postgresql": "postgresql.svg",
   "mcp-metabase": "metabase.svg",
+  "mcp-tableau": "tableau.svg",
   "mcp-elasticsearch": "elasticsearch.svg",
   "mcp-pdf": "pdf.svg",
   "mcp-notion": "notion.svg",
@@ -106,6 +107,14 @@ const services: Svc[] = [
     anchor: "mcp-metabase",
     hint: "BI & dashboards",
     detail: "Questions, dashboards, métriques et requêtes via MCP intégré à votre instance.",
+  },
+  {
+    cat: "data",
+    name: "Tableau",
+    anchor: "mcp-tableau",
+    hint: "VizQL & Pulse",
+    detail:
+      "Datasources, workbooks, views, Pulse metrics et requêtes VizQL via serveur MCP officiel.",
   },
   {
     cat: "collab",

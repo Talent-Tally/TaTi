@@ -39,37 +39,38 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 
 ## 汇总表
 
-| 连接器            | 主机端口（默认） | 典型 URL（Compose 网络）            | 关键变量                                                                 |
-| ----------------- | ---------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| OpenMetadata      | 8001             | `http://mcp-openmetadata:8001/mcp`  | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
-| Metabase MCP      | —（HTTPS）       | `https://YOUR-METABASE/api/mcp`     | OAuth 2.0 access token，Metabase 侧 `MB_SITE_URL`                        |
-| PostgreSQL        | 8002             | `http://mcp-postgres:8002/mcp`      | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
-| PDF               | 8003             | `http://mcp-pdf:8003/mcp`           | `MCP_PDF_PUBLIC_BASE_URL`                                                |
-| Notion            | 8004             | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
-| GitHub            | 8007             | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
-| GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
-| Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
-| monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`        | OAuth access token（可选 `Api-Version` header）                          |
-| Linear MCP        | —（HTTPS）       | `https://mcp.linear.app/mcp`        | OAuth 2.1 access token                                                   |
-| Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
-| Discord           | 8010             | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
-| Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
-| AWS               | 8012             | `http://mcp-aws:8012/mcp`           | `AWS_*`                                                                  |
-| Azure             | 8013             | `http://mcp-azure:8013/mcp`         | `AZURE_*`                                                                |
-| GCP               | 8014             | `http://mcp-gcp:8014/mcp`           | `GCP_*`                                                                  |
-| Email SMTP        | 8015             | `http://mcp-email:8015/mcp`         | `SMTP_*`                                                                 |
-| Dagster           | 8016             | `http://mcp-dagster:8016/mcp`       | `DAGSTER_GRAPHQL_URL`, `DAGSTER_API_TOKEN`                               |
-| Apache Airflow    | 8017             | `http://mcp-airflow:8017/mcp`       | `AIRFLOW_BASE_URL`、`AIRFLOW_USERNAME` / `AIRFLOW_PASSWORD`              |
-| dbt Cloud         | 8018             | `http://mcp-dbt:8018/mcp`           | `DBT_CLOUD_DISCOVERY_URL`、`DBT_CLOUD_TOKEN`、`DBT_CLOUD_ENVIRONMENT_ID` |
-| dbt Core          | 8019             | `http://mcp-dbt-core:8019/mcp`      | `DBT_CORE_HOST_PROJECT`、`DBT_PROFILES_DIR`、`DBT_ALLOW_MUTATIONS`       |
-| Slack             | 8006             | `http://mcp-slack:8006/mcp`         | `MCP_SLACK_*`                                                            |
-| Grafana           | 8020             | `http://mcp-grafana:8020/mcp`       | `MCP_GRAFANA_*`                                                          |
-| Prometheus        | 8021             | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
-| Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
-| HubSpot MCP       | —（HTTPS）       | `https://mcp.hubspot.com/`          | HubSpot MCP auth app + OAuth access token                                |
-| Datadog           | —（HTTPS）       | 见 Datadog 小节                     | `MCP_DATADOG_*` + 头字段                                                 |
-| Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                     | `GOOGLE_*`, OAuth                                                        |
-| Moodle            | —（HTTPS）       | Moodle 插件 URL                     | `MCP_MOODLE_*`                                                           |
+| 连接器            | 主机端口（默认） | 典型 URL（Compose 网络）              | 关键变量                                                                 |
+| ----------------- | ---------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| OpenMetadata      | 8001             | `http://mcp-openmetadata:8001/mcp`    | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
+| Metabase MCP      | —（HTTPS）       | `https://YOUR-METABASE/api/mcp`       | OAuth 2.0 access token，Metabase 侧 `MB_SITE_URL`                        |
+| Tableau MCP       | 8024→容器 3927   | `http://mcp-tableau:3927/tableau-mcp` | `TABLEAU_SERVER_URL`、`TABLEAU_SITE_NAME`、`TABLEAU_PAT_*`（或 OAuth）   |
+| PostgreSQL        | 8002             | `http://mcp-postgres:8002/mcp`        | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
+| PDF               | 8003             | `http://mcp-pdf:8003/mcp`             | `MCP_PDF_PUBLIC_BASE_URL`                                                |
+| Notion            | 8004             | `http://mcp-notion:8004/mcp`          | `MCP_NOTION_TOKEN`                                                       |
+| GitHub            | 8007             | `http://mcp-github:8007/mcp`          | `MCP_GITHUB_TOKEN`                                                       |
+| GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`          | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
+| Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`    | OAuth 2.1 access token                                                   |
+| monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`          | OAuth access token（可选 `Api-Version` header）                          |
+| Linear MCP        | —（HTTPS）       | `https://mcp.linear.app/mcp`          | OAuth 2.1 access token                                                   |
+| Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp`   | `MCP_ELASTICSEARCH_*`                                                    |
+| Discord           | 8010             | `http://mcp-discord:8010/mcp`         | `MCP_DISCORD_*`                                                          |
+| Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`      | `MCP_FILESYSTEM_ROOT`                                                    |
+| AWS               | 8012             | `http://mcp-aws:8012/mcp`             | `AWS_*`                                                                  |
+| Azure             | 8013             | `http://mcp-azure:8013/mcp`           | `AZURE_*`                                                                |
+| GCP               | 8014             | `http://mcp-gcp:8014/mcp`             | `GCP_*`                                                                  |
+| Email SMTP        | 8015             | `http://mcp-email:8015/mcp`           | `SMTP_*`                                                                 |
+| Dagster           | 8016             | `http://mcp-dagster:8016/mcp`         | `DAGSTER_GRAPHQL_URL`, `DAGSTER_API_TOKEN`                               |
+| Apache Airflow    | 8017             | `http://mcp-airflow:8017/mcp`         | `AIRFLOW_BASE_URL`、`AIRFLOW_USERNAME` / `AIRFLOW_PASSWORD`              |
+| dbt Cloud         | 8018             | `http://mcp-dbt:8018/mcp`             | `DBT_CLOUD_DISCOVERY_URL`、`DBT_CLOUD_TOKEN`、`DBT_CLOUD_ENVIRONMENT_ID` |
+| dbt Core          | 8019             | `http://mcp-dbt-core:8019/mcp`        | `DBT_CORE_HOST_PROJECT`、`DBT_PROFILES_DIR`、`DBT_ALLOW_MUTATIONS`       |
+| Slack             | 8006             | `http://mcp-slack:8006/mcp`           | `MCP_SLACK_*`                                                            |
+| Grafana           | 8020             | `http://mcp-grafana:8020/mcp`         | `MCP_GRAFANA_*`                                                          |
+| Prometheus        | 8021             | `http://mcp-prometheus:8021/mcp`      | `MCP_PROMETHEUS_*`                                                       |
+| Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
+| HubSpot MCP       | —（HTTPS）       | `https://mcp.hubspot.com/`            | HubSpot MCP auth app + OAuth access token                                |
+| Datadog           | —（HTTPS）       | 见 Datadog 小节                       | `MCP_DATADOG_*` + 头字段                                                 |
+| Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                       | `GOOGLE_*`, OAuth                                                        |
+| Moodle            | —（HTTPS）       | Moodle 插件 URL                       | `MCP_MOODLE_*`                                                           |
 
 下文按 **角色**、**典型用途**、**桥接通常暴露的能力**、**配置** 与 **常见坑** 说明。
 
@@ -126,6 +127,74 @@ Metabase 使用内置 OAuth 2.0 server。TaTi 可以使用 Bearer token 调用�
 **暴露工具**：`search`、`get_table`、`get_table_field_values`、`get_metric`、`get_metric_field_values`、`construct_query`、`execute_query`、`query`、`create_question`、`create_dashboard`。
 
 **官方文档**：[Metabase MCP server](https://www.metabase.com/docs/latest/ai/mcp-server)
+
+---
+
+## MCP Tableau {#mcp-tableau}
+
+**角色**：连接 Tableau 官方 MCP 服务器（`@tableau/mcp-server`），访问 Tableau Cloud 或 Tableau Server 中的 published datasources、workbooks、projects、views、custom views、VizQL Data Service 查询、metadata 与 Tableau Pulse。
+
+**典型用途**：
+
+- 列出并搜索 Tableau datasources、workbooks、projects 与 views。
+- 读取 published datasource 的字段 metadata。
+- 通过 `query-datasource` 执行 VizQL 查询。
+- 获取 views 与 custom views 的 CSV 数据或图片。
+- 查询 Tableau Pulse：metric definitions、metrics、subscriptions、insight bundles 与 insight briefs。
+- 将 Tableau KPI 与 Metabase、Slack、Linear、Jira、GitHub 或 monday.com 上下文结合分析。
+
+**MCP 架构：Tableau + Atlassian**
+
+![连接 MCP client、Tableau MCP、Atlassian MCP、Tableau Server/Cloud 与 Confluence 的 MCP 架构图](/diagrams/tableau-atlassian-mcp-architecture.png)
+
+在这个模型中，**MCP client**（Cursor、Claude Desktop、VS Code 或 TaTi）负责调度调用：LLM 选择要使用的工具，client 再把请求转发给对应的 MCP server。**Tableau MCP** 将请求转换为 Tableau Server/Cloud API 调用（REST、Metadata、VizQL、Pulse），而 **Atlassian MCP** 将动作转发到 Confluence/Jira。LLM 接收 JSON/Markdown 结构化响应后，再组合成面向用户的答案。
+
+**部署 Tableau MCP server**：
+
+官方服务器不是单一 SaaS endpoint：需要运行 `@tableau/mcp-server`，并用 **Streamable HTTP** 暴露给 TaTi。
+
+典型配置：
+
+```env
+TRANSPORT=http
+PORT=3927
+SERVER=https://<your-tableau-cloud-or-server>
+SITE_NAME=<site-content-url>
+PAT_NAME=<personal-access-token-name>
+PAT_VALUE=<token-value>
+```
+
+多用户部署建议使用 OAuth：
+
+```env
+TRANSPORT=http
+OAUTH_ISSUER=https://tableau-mcp.example.com
+```
+
+MCP HTTP endpoint 通常是：
+
+```txt
+https://tableau-mcp.example.com/tableau-mcp
+```
+
+**Compose + `.env` 配置**：
+
+1. 在 `.env` 中填写：`TABLEAU_SERVER_URL`、`TABLEAU_SITE_NAME`、`TABLEAU_PAT_NAME`、`TABLEAU_PAT_VALUE`。
+2. 启动服务：`docker compose up -d mcp-tableau`。
+3. 容器以 `TRANSPORT=http` 在端口 **3927** 运行（主机 **8024**）。
+
+**TaTi 配置**：
+
+1. 在 TaTi 中使用 preset **Tableau**。
+2. Compose 默认 URL：`http://mcp-tableau:3927/tableau-mcp`。
+3. Headers JSON：PAT 模式下留空（Tableau 认证由 `mcp-tableau` 容器处理）。
+4. 启用服务器并点击 **Test**。
+
+不要把 TaTi 直接指向 `https://online.tableau.com` 或 Tableau Server URL。TaTi 应指向 **Tableau MCP server**，再由该服务器调用 Tableau APIs（REST、Metadata、VDS、Pulse）。
+
+**暴露工具**：`list-datasources`、`list-workbooks`、`list-projects`、`list-views`、`list-custom-views`、`get-datasource-metadata`、`get-workbook`、`get-view-data`、`get-view-image`、`get-custom-view-data`、`get-custom-view-image`、`query-datasource`、`search-content`、`list-all-pulse-metric-definitions`、`generate-pulse-insight-brief`。
+
+**官方文档**：[Tableau MCP](https://tableau.github.io/tableau-mcp/) · [GitHub tableau/tableau-mcp](https://github.com/tableau/tableau-mcp)
 
 ---
 

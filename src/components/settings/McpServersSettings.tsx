@@ -213,6 +213,13 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "Tableau",
+    name: "Tableau",
+    url: "http://mcp-tableau:3927/tableau-mcp",
+    hint: "Serveur MCP Tableau officiel via conteneur mcp-tableau (TABLEAU_SERVER_URL, PAT ou OAuth)",
+    icon: <LineChart className="h-3.5 w-3.5 text-[#1F77B4]" />,
+  },
+  {
     label: "HubSpot",
     name: "HubSpot",
     url: "https://mcp.hubspot.com/",
