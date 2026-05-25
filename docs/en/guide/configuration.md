@@ -93,6 +93,7 @@ Main groups in `.env.example`:
 - **Datadog** — Datadog MCP URL + API / application keys (often as headers in TaTi UI).
 - **Atlassian / Jira + Confluence** — `https://mcp.atlassian.com/v1/mcp` + OAuth 2.1 access token as `Authorization: Bearer …` header.
 - **monday.com** — `https://mcp.monday.com/mcp` + OAuth access token as `Authorization: Bearer …` header (optional `Api-Version` header).
+- **Linear** — `https://mcp.linear.app/mcp` + OAuth 2.1 access token as `Authorization: Bearer …` header.
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + MCP token as `Authorization: Bearer …` header (Settings → MCP servers).
 - **HubSpot** — `https://mcp.hubspot.com/` + HubSpot OAuth access token as `Authorization: Bearer …` header (OAuth PKCE required).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` for the local `mcp-mulesoft` bridge.

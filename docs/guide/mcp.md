@@ -48,6 +48,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | GitLab                | 8008                | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
 | Atlassian Rovo MCP    | — (HTTPS)           | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
 | monday.com MCP        | — (HTTPS)           | `https://mcp.monday.com/mcp`        | OAuth access token (+ `Api-Version` optionnel)                           |
+| Linear MCP            | — (HTTPS)           | `https://mcp.linear.app/mcp`        | OAuth 2.1 access token                                                   |
 | Elasticsearch         | 8009 → 8080 interne | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord               | 8010                | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem            | 8011                | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -730,6 +731,42 @@ Pour croiser delivery : activez **monday.com** + **GitHub** + éventuellement **
 :::
 
 **Doc officielle** : [Get started with monday MCP](https://support.monday.com/hc/en-us/articles/4328501931921-Get-started-with-monday-MCP) · [Platform MCP overview](https://developer.monday.com/api-reference/docs/monday-mcp-overview)
+
+---
+
+## MCP Linear {#mcp-linear}
+
+**Rôle** : connecter TaTi au **serveur MCP distant Linear** pour accéder aux issues, projets, commentaires et cycles Linear. C’est le bon connecteur pour croiser roadmap produit, bugs, priorités et suivi d’exécution avec GitHub, Slack, Jira ou monday.com.
+
+**Cas d’usage avec TaTi**
+
+- Rechercher, résumer et prioriser des issues Linear.
+- Créer ou mettre à jour des issues, projets et commentaires selon les permissions OAuth.
+- Croiser issues Linear, PR GitHub et discussions Slack dans un seul prompt.
+- Identifier les bugs sans owner, les projets à risque ou les tickets bloqués par cycle.
+- Préparer des rollups produit : roadmap, avancement projet, triage et risques.
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **Linear**.
+2. URL : `https://mcp.linear.app/mcp`.
+3. Headers JSON :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_LINEAR>"
+   }
+   ```
+4. Activer le serveur, puis **Tester**.
+
+::: warning
+Linear utilise un MCP distant authentifié avec transport **Streamable HTTP** et OAuth 2.1. TaTi peut appeler l’endpoint avec un Bearer token, mais ne lance pas encore le flow OAuth complet dans l’UI.
+:::
+
+::: tip
+Pour les clients qui ne supportent pas encore les MCP distants natifs, Linear recommande `mcp-remote`. Dans TaTi, utilisez directement l’URL HTTP du preset.
+:::
+
+**Doc officielle** : [Linear MCP server](https://linear.app/docs/mcp)
 
 ---
 
