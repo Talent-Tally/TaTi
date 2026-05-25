@@ -237,6 +237,13 @@ const PRESETS: Array<{
     icon: <MessageSquare className="h-3.5 w-3.5 text-[#03363D]" />,
   },
   {
+    label: "ServiceNow",
+    name: "ServiceNow",
+    url: "http://mcp-servicenow:8026/mcp",
+    hint: "michaelbuckner/servicenow-mcp via bridge local (incidents, tables, knowledge, scripts)",
+    icon: <Workflow className="h-3.5 w-3.5 text-[#62D84E]" />,
+  },
+  {
     label: "Salesforce",
     name: "Salesforce",
     url: "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
@@ -402,6 +409,8 @@ function getServerIcon(name: string): ReactNode {
   if (key.includes("n8n")) return <Workflow className="h-3.5 w-3.5 text-emerald-600" />;
   if (key.includes("mulesoft")) return <Workflow className="h-3.5 w-3.5 text-blue-700" />;
   if (key.includes("salesforce")) return <Cloud className="h-3.5 w-3.5 text-[#00A1E0]" />;
+  if (key.includes("servicenow") || key.includes("service now"))
+    return <Workflow className="h-3.5 w-3.5 text-[#62D84E]" />;
   if (key.includes("openmetadata")) return <Tags className="h-3.5 w-3.5 text-cyan-700" />;
   if (key.includes("airflow")) return <Workflow className="h-3.5 w-3.5 text-sky-600" />;
   if (key.includes("dbt core")) return <Boxes className="h-3.5 w-3.5 text-amber-600" />;

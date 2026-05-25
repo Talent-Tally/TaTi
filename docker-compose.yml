@@ -471,5 +471,26 @@ services:
     ports:
       - "${MCP_ZENDESK_PORT:-8025}:8025"
 
+  # ---------------------------------------------------------------------------
+  # MCP ServiceNow (michaelbuckner/servicenow-mcp via bridge HTTP local pour TaTi)
+  # Endpoint MCP pour TaTi: http://mcp-servicenow:8026/mcp
+  # ---------------------------------------------------------------------------
+  mcp-servicenow:
+    build:
+      context: ./mcp-servicenow
+    container_name: mcp-servicenow
+    restart: unless-stopped
+    environment:
+      SERVICENOW_INSTANCE_URL: ${SERVICENOW_INSTANCE_URL:-}
+      SERVICENOW_USERNAME: ${SERVICENOW_USERNAME:-}
+      SERVICENOW_PASSWORD: ${SERVICENOW_PASSWORD:-}
+      SERVICENOW_TOKEN: ${SERVICENOW_TOKEN:-}
+      SERVICENOW_CLIENT_ID: ${SERVICENOW_CLIENT_ID:-}
+      SERVICENOW_CLIENT_SECRET: ${SERVICENOW_CLIENT_SECRET:-}
+      SERVICENOW_MCP_TIMEOUT_MS: ${SERVICENOW_MCP_TIMEOUT_MS:-60000}
+      PORT: 8026
+    ports:
+      - "${MCP_SERVICENOW_PORT:-8026}:8026"
+
 volumes:
   postgres_data:

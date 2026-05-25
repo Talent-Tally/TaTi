@@ -69,6 +69,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | HubSpot MCP       | —（HTTPS）       | `https://mcp.hubspot.com/`            | HubSpot MCP auth app + OAuth access token                                |
 | Zendesk MCP       | 8025             | `http://mcp-zendesk:8025/mcp`         | `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`                  |
+| ServiceNow MCP    | 8026             | `http://mcp-servicenow:8026/mcp`      | `SERVICENOW_INSTANCE_URL`, basic/token/OAuth auth                        |
 | Datadog           | —（HTTPS）       | 见 Datadog 小节                       | `MCP_DATADOG_*` + 头字段                                                 |
 | Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                       | `GOOGLE_*`, OAuth                                                        |
 | Moodle            | —（HTTPS）       | Moodle 插件 URL                       | `MCP_MOODLE_*`                                                           |
@@ -433,6 +434,73 @@ TaTi 当前可以使用 Bearer token 调用远程 MCP，但 UI 内还没有 HubS
 该服务器可以写入 Zendesk（`create_ticket`、`create_ticket_comment`、`update_ticket`）。如果想缩小权限范围，请使用权限受限的 technical account。
 
 **文档 / 资源**：[reminia/zendesk-mcp-server](https://github.com/reminia/zendesk-mcp-server)
+
+---
+
+## MCP ServiceNow {#mcp-servicenow}
+
+**角色**：通过 [`michaelbuckner/servicenow-mcp`](https://github.com/michaelbuckner/servicenow-mcp) 连接 **ServiceNow**。上游服务器使用 `stdio`，因此 TaTi 通过本地 Docker bridge `mcp-servicenow` 暴露应用可调用的 HTTP `/mcp` endpoint。
+
+**典型用途**：
+
+- 搜索 incidents、users、Knowledge articles 与 ServiceNow records。
+- 读取可用 tables、schemas 与 table records。
+- 创建或更新 incidents。
+- 添加 customer-visible comments 或 internal work notes。
+- 使用 natural language search/update。
+- 谨慎更新 ServiceNow scripts（script includes、business rules、client scripts）。
+
+**暴露的资源**：
+
+- `servicenow://incidents` 与 `servicenow://incidents/{number}`
+- `servicenow://users`
+- `servicenow://knowledge`
+- `servicenow://tables` 与 `servicenow://tables/{table}`
+- `servicenow://schema/{table}`
+
+**暴露的工具**：
+
+- `create_incident`
+- `update_incident`
+- `search_records`
+- `get_record`
+- `perform_query`
+- `add_comment`
+- `add_work_notes`
+- `natural_language_search`
+- `natural_language_update`
+- `update_script`
+
+**ServiceNow 配置**：
+
+1. 创建或选择一个有 API access 的 technical account。
+2. 将 roles 限制在预期范围内（incidents、knowledge、tables/scripts 仅在需要时授予）。
+3. 选择认证方式：basic auth、token，或 OAuth client credentials + username/password。
+
+**TaTi 配置**：
+
+1. 在 `.env` 中填写：
+
+```bash
+SERVICENOW_INSTANCE_URL=https://your-instance.service-now.com/
+SERVICENOW_USERNAME=
+SERVICENOW_PASSWORD=
+# Alternative: SERVICENOW_TOKEN 或 SERVICENOW_CLIENT_ID/SECRET + username/password
+SERVICENOW_TOKEN=
+SERVICENOW_CLIENT_ID=
+SERVICENOW_CLIENT_SECRET=
+MCP_SERVICENOW_PORT=8026
+```
+
+2. 启动或重启 `mcp-servicenow` container。
+3. 在 TaTi 中使用 preset **ServiceNow**。
+4. URL：`http://mcp-servicenow:8026/mcp`。
+5. Headers JSON 留空；ServiceNow 认证由 container 通过 `.env` 处理。
+6. 启用服务器并点击 **Test**。
+
+该服务器可以写入 ServiceNow（`create_incident`、`update_incident`、`add_comment`、`add_work_notes`、`natural_language_update`、`update_script`）。建议使用权限受限的 technical account，生产环境不要轻易授予 script 权限。
+
+**文档 / 资源**：[michaelbuckner/servicenow-mcp](https://github.com/michaelbuckner/servicenow-mcp) · [ServiceNow MCP Client](https://www.servicenow.com/docs/)
 
 ---
 

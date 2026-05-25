@@ -49,6 +49,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-brevo": "brevo.svg",
   "mcp-hubspot": "hubspot.svg",
   "mcp-zendesk": "zendesk.svg",
+  "mcp-servicenow": "servicenow.svg",
   "mcp-n8n": "n8n.svg",
   "mcp-google": "google.svg",
   "mcp-moodle": "moodle.svg",
@@ -179,6 +180,13 @@ const services: Svc[] = [
     anchor: "mcp-zendesk",
     hint: "Support & tickets",
     detail: "Tickets, commentaires et Help Center via zendesk-mcp-server en bridge local.",
+  },
+  {
+    cat: "comms",
+    name: "ServiceNow",
+    anchor: "mcp-servicenow",
+    hint: "ITSM & incidents",
+    detail: "Incidents, tables, Knowledge, commentaires et scripts via bridge local.",
   },
   {
     cat: "forge",
