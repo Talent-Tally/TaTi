@@ -63,6 +63,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
 | MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`      | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
 | Salesforce Hosted MCP | — (HTTPS)           | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
+| HubSpot MCP           | — (HTTPS)           | `https://mcp.hubspot.com/`          | MCP auth app HubSpot + access token OAuth                                |
 | Datadog               | — (HTTPS)           | Voir section Datadog                | `MCP_DATADOG_*` + headers                                                |
 | Brevo                 | — (HTTPS)           | Voir section Brevo                  | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
 | Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                | `GOOGLE_*`, OAuth                                                        |
@@ -589,6 +590,65 @@ Les secrets restent en **headers** côté enregistrement MCP TaTi (comme Datadog
 - **Early access** : la liste d’outils peut évoluer selon votre compte Brevo.
 
 **Doc officielle** : [Brevo MCP Protocol](https://developers.brevo.com/docs/mcp-protocol)
+
+---
+
+## MCP HubSpot {#mcp-hubspot}
+
+**Rôle** : connecter TaTi au **serveur MCP officiel HubSpot distant** pour interagir avec les données CRM et marketing : contacts, companies, deals, tickets, activités, campagnes, contenus marketing et propriétés.
+
+Ce serveur est différent du **Developer MCP server local** HubSpot. Le Developer MCP sert aux outils de développement HubSpot via CLI ; le MCP distant `https://mcp.hubspot.com/` est celui à utiliser pour les données CRM / marketing dans TaTi.
+
+**Cas d’usage avec TaTi**
+
+- Rechercher des contacts, companies, deals, tickets ou propriétaires depuis le chat.
+- Résumer le pipeline commercial, les activités récentes ou les campagnes marketing.
+- Créer ou mettre à jour des contacts, deals, tickets, notes, tâches ou produits selon les permissions accordées.
+
+**Outils exposés par HubSpot**
+
+- `get_user_details`
+- `search_crm_objects`
+- `get_crm_objects`
+- `manage_crm_objects`
+- `search_properties`
+- `get_properties`
+- `search_owners`
+- `get_campaign_contacts_by_type`
+- `get_campaign_analytics`
+- `get_campaign_asset_types`
+- `get_campaign_asset_metrics`
+- `submit_feedback`
+
+**Pré-requis HubSpot**
+
+1. Créer une **MCP auth app** dans HubSpot : Development → MCP Auth Apps → Create MCP auth app.
+2. Configurer une **Redirect URL** compatible avec le client OAuth utilisé.
+3. Récupérer `Client ID` et `Client secret`.
+4. Exécuter un flow OAuth avec **PKCE** pour obtenir un access token. HubSpot impose PKCE.
+5. Passer ce token à TaTi dans les headers du serveur MCP.
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **HubSpot**.
+2. URL : `https://mcp.hubspot.com/`.
+3. Headers JSON :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_HUBSPOT>"
+   }
+   ```
+4. Activer le serveur, puis **Tester**.
+
+::: warning
+TaTi sait appeler le MCP distant avec un Bearer token, mais ne gère pas encore le flow OAuth PKCE HubSpot dans l’UI. Pour générer le token, utilisez un client compatible PKCE comme MCP Inspector ou une intégration OAuth dédiée.
+:::
+
+::: tip
+Les permissions effectives respectent les droits de l’utilisateur HubSpot qui autorise l’app. Si HubSpot Sensitive Data est activé, les objets d’activité comme calls, emails, meetings, notes et tasks peuvent être bloqués par le MCP.
+:::
+
+**Doc officielle** : [HubSpot MCP server](https://developers.hubspot.com/docs/guides/api/mcp)
 
 ---
 

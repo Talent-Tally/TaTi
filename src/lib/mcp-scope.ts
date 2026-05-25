@@ -25,6 +25,7 @@ const ALIASES_BY_TOKEN: Record<string, string[]> = {
   slack: ["slack"],
   discord: ["discord"],
   moodle: ["moodle"],
+  hubspot: ["hubspot", "hub spot", "crm hubspot", "marketing hubspot", "deals", "contacts"],
   mulesoft: ["mulesoft", "mule", "anypoint", "anypoint platform"],
   salesforce: [
     "salesforce",
