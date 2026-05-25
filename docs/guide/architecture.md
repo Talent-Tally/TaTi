@@ -23,6 +23,12 @@ Chaque connecteur est un **processus séparé** (souvent un conteneur Docker) qu
 
 Quand l’utilisateur envoie un message dans le chat, l’application peut invoquer ces serveurs selon la configuration et les outils exposés par chaque pont.
 
+### Exemple : Tableau + Atlassian
+
+![Schéma d’architecture MCP reliant un client MCP, Tableau MCP, Atlassian MCP, Tableau Server/Cloud et Confluence](/diagrams/tableau-atlassian-mcp-architecture.png)
+
+Ce schéma montre le pattern général des connecteurs métiers : le **client MCP** orchestre l’échange avec le LLM, puis appelle les serveurs MCP spécialisés. **Tableau MCP** convertit les demandes en appels API Tableau (REST, Metadata, VizQL, Pulse), tandis qu’**Atlassian MCP** s’occupe de Confluence/Jira. Les réponses reviennent au LLM en JSON ou Markdown avant d’être synthétisées pour l’utilisateur.
+
 ### Réseau Docker
 
 Sur un même `docker-compose.yml`, les services se résolvent par **nom** :
