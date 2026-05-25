@@ -409,5 +409,23 @@ services:
     ports:
       - "${MCP_N8N_PORT:-8022}:3000"
 
+  # ---------------------------------------------------------------------------
+  # MCP MuleSoft DX (serveur officiel via bridge HTTP local pour TaTi)
+  # Endpoint MCP pour TaTi: http://mcp-mulesoft:8023/mcp
+  # ---------------------------------------------------------------------------
+  mcp-mulesoft:
+    build:
+      context: ./mcp-mulesoft
+    container_name: mcp-mulesoft
+    restart: unless-stopped
+    environment:
+      ANYPOINT_CLIENT_ID: ${ANYPOINT_CLIENT_ID:-}
+      ANYPOINT_CLIENT_SECRET: ${ANYPOINT_CLIENT_SECRET:-}
+      ANYPOINT_REGION: ${ANYPOINT_REGION:-PROD_US}
+      MULESOFT_MCP_TIMEOUT_MS: ${MULESOFT_MCP_TIMEOUT_MS:-60000}
+      PORT: 8023
+    ports:
+      - "${MCP_MULESOFT_PORT:-8023}:8023"
+
 volumes:
   postgres_data:

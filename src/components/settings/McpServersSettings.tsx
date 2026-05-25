@@ -272,6 +272,13 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "MuleSoft",
+    name: "MuleSoft",
+    url: "http://mcp-mulesoft:8023/mcp",
+    hint: "MuleSoft DX MCP Server officiel via bridge local HTTP (ANYPOINT_CLIENT_ID/SECRET)",
+    icon: <Workflow className="h-3.5 w-3.5 text-blue-700" />,
+  },
+  {
     label: "OpenMetadata",
     name: "OpenMetadata",
     url: "https://YOUR-OM-INSTANCE/mcp",
@@ -315,6 +322,7 @@ function getServerIcon(name: string): ReactNode {
   if (key.includes("calendar")) return <CalendarDays className="h-3.5 w-3.5 text-blue-600" />;
   if (key.includes("moodle")) return <GraduationCap className="h-3.5 w-3.5 text-orange-600" />;
   if (key.includes("n8n")) return <Workflow className="h-3.5 w-3.5 text-emerald-600" />;
+  if (key.includes("mulesoft")) return <Workflow className="h-3.5 w-3.5 text-blue-700" />;
   if (key.includes("openmetadata")) return <Tags className="h-3.5 w-3.5 text-cyan-700" />;
   if (key.includes("airflow")) return <Workflow className="h-3.5 w-3.5 text-sky-600" />;
   if (key.includes("dbt core")) return <Boxes className="h-3.5 w-3.5 text-amber-600" />;

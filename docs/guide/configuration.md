@@ -92,6 +92,7 @@ Groupes principaux dans `.env.example` :
 - **Grafana / Prometheus** — URL du stack monitoring + jetons si besoin.
 - **Datadog** — URL MCP Datadog + clés API / application (souvent dans les headers côté UI TaTi).
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + jeton MCP en header `Authorization: Bearer …` (Paramètres → Serveurs MCP).
+- **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` pour le bridge local `mcp-mulesoft`.
 
 ---
 
