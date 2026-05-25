@@ -193,6 +193,16 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "Linear",
+    name: "Linear",
+    url: "https://mcp.linear.app/mcp",
+    hint: "Serveur MCP Linear distant (issues, projects, comments ; OAuth 2.1 requis)",
+    icon: <CheckCircle2 className="h-3.5 w-3.5 text-[#5E6AD2]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_LINEAR_OAUTH_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "Elasticsearch",
     name: "Elasticsearch",
     url: "http://mcp-elasticsearch:8080/mcp",

@@ -93,6 +93,7 @@ Slack、Discord、PDF、Notion、filesystem：见 `.env.example` 中 `MCP_SLACK_
 - **Datadog** — Datadog MCP URL + API / 应用密钥（常在 TaTi UI 配头）。
 - **Atlassian / Jira + Confluence** — `https://mcp.atlassian.com/v1/mcp`，OAuth 2.1 access token 放在 `Authorization: Bearer …` header 中。
 - **monday.com** — `https://mcp.monday.com/mcp`，OAuth access token 放在 `Authorization: Bearer …` header 中（可选 `Api-Version` header）。
+- **Linear** — `https://mcp.linear.app/mcp`，OAuth 2.1 access token 放在 `Authorization: Bearer …` header 中。
 - **HubSpot** — `https://mcp.hubspot.com/`，OAuth access token 放在 `Authorization: Bearer …` header 中（需要 OAuth PKCE）。
 - **Salesforce** — `MCP_SALESFORCE_MCP_URL`、`SALESFORCE_OAUTH_CLIENT_ID`，OAuth access token 放在 `Authorization: Bearer …` header 中（scope `mcp_api`）。
 

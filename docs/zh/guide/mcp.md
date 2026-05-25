@@ -49,6 +49,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
 | Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
 | monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`        | OAuth access token（可选 `Api-Version` header）                          |
+| Linear MCP        | —（HTTPS）       | `https://mcp.linear.app/mcp`        | OAuth 2.1 access token                                                   |
 | Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord           | 8010             | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -343,6 +344,36 @@ Atlassian 使用 OAuth 2.1，并遵循 Atlassian 用户权限。TaTi 当前可�
 monday MCP 需要 **OAuth**（首次连接需授权）。若无法连接，请管理员检查 **Admin → Permissions → AI Connectors**。TaTi 可用 Bearer token 调用，但 UI 内尚无完整 OAuth flow。
 
 **官方文档**：[Get started with monday MCP](https://support.monday.com/hc/en-us/articles/4328501931921-Get-started-with-monday-MCP) · [Platform MCP overview](https://developer.monday.com/api-reference/docs/monday-mcp-overview)
+
+---
+
+## MCP Linear {#mcp-linear}
+
+**角色**：连接 Linear 官方远程 MCP 服务器，访问 issues、projects、comments 与 cycles。适合把产品 roadmap、bugs、优先级和执行进度与 GitHub、Slack、Jira 或 monday.com 一起分析。
+
+**典型用途**：
+
+- 搜索、总结并排序 Linear issues。
+- 根据 OAuth 权限创建或更新 issues、projects 与 comments。
+- 在同一个 prompt 中关联 Linear issues、GitHub PR 与 Slack 讨论。
+- 找出没有 owner 的 bugs、有风险的 projects 或 cycle blocker。
+- 生成产品 rollup：roadmap、项目进度、triage 与风险。
+
+**配置**：
+
+1. 在 TaTi 中使用 preset **Linear**。
+2. URL：`https://mcp.linear.app/mcp`。
+3. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_LINEAR_ACCESS_TOKEN>"
+   }
+   ```
+4. 启用服务器并点击 **Test**。
+
+Linear 使用 **Streamable HTTP** transport 与 OAuth 2.1 的远程 MCP。TaTi 可以使用 Bearer token 调用该 endpoint，但 UI 内还没有完整 OAuth flow。
+
+**官方文档**：[Linear MCP server](https://linear.app/docs/mcp)
 
 ---
 

@@ -31,6 +31,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-email": "email.svg",
   "mcp-atlassian": "atlassian.svg",
   "mcp-monday": "monday.svg",
+  "mcp-linear": "linear.svg",
   "mcp-github": "github.svg",
   "mcp-gitlab": "gitlab.svg",
   "mcp-dagster": "dagster.svg",
@@ -167,6 +168,13 @@ const services: Svc[] = [
     anchor: "mcp-monday",
     hint: "Work OS & boards",
     detail: "Items, docs, dashboards, CRM monday et reporting projet via MCP hébergé OAuth.",
+  },
+  {
+    cat: "forge",
+    name: "Linear",
+    anchor: "mcp-linear",
+    hint: "Issues & projects",
+    detail: "Issues, projets, commentaires et cycles via MCP distant OAuth 2.1.",
   },
   {
     cat: "forge",
