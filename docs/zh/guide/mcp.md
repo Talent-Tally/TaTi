@@ -62,6 +62,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | Grafana           | 8020             | `http://mcp-grafana:8020/mcp`       | `MCP_GRAFANA_*`                                                          |
 | Prometheus        | 8021             | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
 | Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
+| HubSpot MCP       | —（HTTPS）       | `https://mcp.hubspot.com/`          | HubSpot MCP auth app + OAuth access token                                |
 | Datadog           | —（HTTPS）       | 见 Datadog 小节                     | `MCP_DATADOG_*` + 头字段                                                 |
 | Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                     | `GOOGLE_*`, OAuth                                                        |
 | Moodle            | —（HTTPS）       | Moodle 插件 URL                     | `MCP_MOODLE_*`                                                           |
@@ -251,6 +252,30 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 **角色**：**Datadog 托管** MCP（默认 Compose 不含容器）—— APM、日志、指标视产品而定。
 
 **配置**：`MCP_DATADOG_MCP_URL`（美区/欧区）。密钥常以 **HTTP 头**在 TaTi 配置（`DD_API_KEY`、`DD_APPLICATION_KEY`）。
+
+---
+
+## MCP HubSpot {#mcp-hubspot}
+
+**角色**：连接 HubSpot 官方远程 MCP 服务器，用于 CRM 与营销数据：contacts、companies、deals、tickets、activities、campaigns、marketing content 与 properties。
+
+该远程服务器不同于 HubSpot **Developer MCP server**。Developer MCP 面向本地 CLI 开发工具；TaTi 中应使用 `https://mcp.hubspot.com/` 访问 CRM / marketing 数据。
+
+**配置**：
+
+1. 在 HubSpot 中创建 **MCP auth app**：Development → MCP Auth Apps → Create MCP auth app。
+2. 配置与 OAuth 客户端匹配的 **Redirect URL**。
+3. 获取 `Client ID` 与 `Client secret`。
+4. 通过支持 **PKCE** 的 OAuth flow 获取 access token。HubSpot 强制要求 PKCE。
+5. 在 TaTi preset **HubSpot** 中使用 URL `https://mcp.hubspot.com/`。
+6. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_HUBSPOT_ACCESS_TOKEN>"
+   }
+   ```
+
+TaTi 当前可以使用 Bearer token 调用远程 MCP，但 UI 内还没有 HubSpot OAuth PKCE flow。可先用 MCP Inspector 或专用 OAuth 集成生成 token。
 
 ---
 

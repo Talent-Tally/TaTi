@@ -42,6 +42,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-prometheus": "prometheus.svg",
   "mcp-datadog": "datadog.svg",
   "mcp-brevo": "brevo.svg",
+  "mcp-hubspot": "hubspot.svg",
   "mcp-n8n": "n8n.svg",
   "mcp-google": "google.svg",
   "mcp-moodle": "moodle.svg",
@@ -143,6 +144,13 @@ const services: Svc[] = [
     anchor: "mcp-brevo",
     hint: "MCP officiel",
     detail: "Contacts, listes, emails transactionnels, campagnes ; jeton MCP en Bearer.",
+  },
+  {
+    cat: "comms",
+    name: "HubSpot",
+    anchor: "mcp-hubspot",
+    hint: "CRM & marketing",
+    detail: "Contacts, companies, deals, tickets, activités et campagnes via OAuth PKCE.",
   },
   {
     cat: "forge",

@@ -210,6 +210,16 @@ const PRESETS: Array<{
     },
   },
   {
+    label: "HubSpot",
+    name: "HubSpot",
+    url: "https://mcp.hubspot.com/",
+    hint: "Serveur MCP officiel HubSpot distant (CRM + marketing, OAuth PKCE requis)",
+    icon: <Tags className="h-3.5 w-3.5 text-[#FF7A59]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_HUBSPOT_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "MySQL",
     name: "MySQL",
     url: "https://YOUR-TUNNEL/mysql/mcp",
@@ -324,6 +334,7 @@ function getServerIcon(name: string): ReactNode {
   if (key.includes("prometheus")) return <Activity className="h-3.5 w-3.5 text-red-600" />;
   if (key.includes("datadog")) return <LineChart className="h-3.5 w-3.5 text-violet-600" />;
   if (key.includes("brevo")) return <Mail className="h-3.5 w-3.5 text-[#0B996E]" />;
+  if (key.includes("hubspot")) return <Tags className="h-3.5 w-3.5 text-[#FF7A59]" />;
   if (key.includes("filesystem") || key.includes("file"))
     return <Folder className="h-3.5 w-3.5 text-amber-600" />;
   if (key.includes("email") || key.includes("smtp"))
