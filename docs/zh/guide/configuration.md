@@ -96,6 +96,7 @@ Slack、Discord、PDF、Notion、filesystem：见 `.env.example` 中 `MCP_SLACK_
 - **Linear** — `https://mcp.linear.app/mcp`，OAuth 2.1 access token 放在 `Authorization: Bearer …` header 中。
 - **Metabase** — `https://<your-metabase>/api/mcp`，OAuth 2.0 access token 放在 `Authorization: Bearer …` header 中；检查 Metabase 侧 `MB_SITE_URL`。
 - **Tableau** — `mcp-tableau` 服务（`MCP_TABLEAU_PORT=8024`）；TaTi URL `http://mcp-tableau:3927/tableau-mcp`；变量 `TABLEAU_SERVER_URL`、`TABLEAU_SITE_NAME`、`TABLEAU_PAT_NAME`、`TABLEAU_PAT_VALUE`（或 OAuth：`TABLEAU_MCP_OAUTH_ISSUER`）。
+- **Zendesk** — `ZENDESK_SUBDOMAIN`、`ZENDESK_EMAIL`、`ZENDESK_API_KEY`、`MCP_ZENDESK_PORT`，用于本地 `mcp-zendesk` bridge。
 - **HubSpot** — `https://mcp.hubspot.com/`，OAuth access token 放在 `Authorization: Bearer …` header 中（需要 OAuth PKCE）。
 - **Salesforce** — `MCP_SALESFORCE_MCP_URL`、`SALESFORCE_OAUTH_CLIENT_ID`，OAuth access token 放在 `Authorization: Bearer …` header 中（scope `mcp_api`）。
 

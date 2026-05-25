@@ -402,6 +402,7 @@ services:
       MCP_MODE: http
       HOST: 0.0.0.0
       PORT: 3000
+      MCP_AUTH_TOKEN: ${MCP_N8N_AUTH_TOKEN:-change-me-n8n-mcp-token}
       AUTH_TOKEN: ${MCP_N8N_AUTH_TOKEN:-change-me-n8n-mcp-token}
       N8N_API_URL: ${MCP_N8N_API_URL:-}
       N8N_API_KEY: ${MCP_N8N_API_KEY:-}
@@ -451,6 +452,24 @@ services:
       CORS_ORIGIN_CONFIG: ${TABLEAU_MCP_CORS_ORIGIN:-true}
     ports:
       - "${MCP_TABLEAU_PORT:-8024}:3927"
+
+  # ---------------------------------------------------------------------------
+  # MCP Zendesk (reminia/zendesk-mcp-server via bridge HTTP local pour TaTi)
+  # Endpoint MCP pour TaTi: http://mcp-zendesk:8025/mcp
+  # ---------------------------------------------------------------------------
+  mcp-zendesk:
+    build:
+      context: ./mcp-zendesk
+    container_name: mcp-zendesk
+    restart: unless-stopped
+    environment:
+      ZENDESK_SUBDOMAIN: ${ZENDESK_SUBDOMAIN:-}
+      ZENDESK_EMAIL: ${ZENDESK_EMAIL:-}
+      ZENDESK_API_KEY: ${ZENDESK_API_KEY:-}
+      ZENDESK_MCP_TIMEOUT_MS: ${ZENDESK_MCP_TIMEOUT_MS:-60000}
+      PORT: 8025
+    ports:
+      - "${MCP_ZENDESK_PORT:-8025}:8025"
 
 volumes:
   postgres_data:

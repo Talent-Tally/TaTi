@@ -69,6 +69,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`        | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
 | Salesforce Hosted MCP | — (HTTPS)           | `https://api.salesforce.com/...`      | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | HubSpot MCP           | — (HTTPS)           | `https://mcp.hubspot.com/`            | MCP auth app HubSpot + access token OAuth                                |
+| Zendesk MCP           | 8025                | `http://mcp-zendesk:8025/mcp`         | `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`                  |
 | Datadog               | — (HTTPS)           | Voir section Datadog                  | `MCP_DATADOG_*` + headers                                                |
 | Brevo                 | — (HTTPS)           | Voir section Brevo                    | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
 | Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                  | `GOOGLE_*`, OAuth                                                        |
@@ -770,6 +771,51 @@ Les permissions effectives respectent les droits de l’utilisateur HubSpot qui 
 :::
 
 **Doc officielle** : [HubSpot MCP server](https://developers.hubspot.com/docs/guides/api/mcp)
+
+---
+
+## MCP Zendesk {#mcp-zendesk}
+
+**Rôle** : connecter TaTi à **Zendesk Support** via [`reminia/zendesk-mcp-server`](https://github.com/reminia/zendesk-mcp-server), un serveur MCP open source. Comme ce serveur fonctionne en `stdio`, TaTi le lance via le bridge Docker local `mcp-zendesk`, qui expose un endpoint HTTP `/mcp` compatible avec l’application.
+
+**Cas d’usage avec TaTi**
+
+- Analyser les tendances tickets : volumes, sujets récurrents, irritants, escalades.
+- Résumer des conversations et proposer des tags, catégories ou actions de triage.
+- Lire les tickets récents, récupérer un ticket précis et consulter ses commentaires.
+- Créer des tickets, ajouter des commentaires et mettre à jour status, priorité, assigné, tags ou champs custom.
+- Identifier les manques de documentation Help Center à partir des questions répétées.
+
+**Outils exposés**
+
+- `get_tickets` : liste les derniers tickets avec pagination et tri.
+- `get_ticket` : récupère un ticket par ID.
+- `get_ticket_comments` : récupère les commentaires d’un ticket.
+- `create_ticket_comment` : ajoute un commentaire public ou privé.
+- `create_ticket` : crée un ticket avec sujet, description, priorité, type, tags et champs custom.
+- `update_ticket` : met à jour status, priorité, type, assigné, demandeur, tags, champs custom ou échéance.
+
+Le serveur expose aussi la ressource `zendesk://knowledge-base` pour les articles Help Center, ainsi que les prompts `analyze-ticket` et `draft-ticket-response`.
+
+**Configuration côté Zendesk**
+
+1. Créer ou choisir un utilisateur technique Zendesk.
+2. Générer une clé API Zendesk.
+3. Renseigner dans `.env` : `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_KEY`.
+
+**Configuration dans TaTi**
+
+1. Lancer ou redémarrer le conteneur `mcp-zendesk` avec Docker Compose.
+2. **Paramètres → Serveurs MCP** → preset **Zendesk**.
+3. URL : `http://mcp-zendesk:8025/mcp`.
+4. Headers JSON : laisser vide, l’authentification Zendesk est gérée par le conteneur via `.env`.
+5. Activer le serveur, puis **Tester**.
+
+::: tip
+Ce serveur peut écrire dans Zendesk (`create_ticket`, `create_ticket_comment`, `update_ticket`). Utilisez un compte technique avec permissions limitées si vous voulez réduire le périmètre.
+:::
+
+**Docs / ressources** : [reminia/zendesk-mcp-server](https://github.com/reminia/zendesk-mcp-server)
 
 ---
 
