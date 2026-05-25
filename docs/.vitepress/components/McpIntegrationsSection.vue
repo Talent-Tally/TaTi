@@ -29,6 +29,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-slack": "slack.svg",
   "mcp-discord": "discord.svg",
   "mcp-email": "email.svg",
+  "mcp-atlassian": "atlassian.svg",
   "mcp-github": "github.svg",
   "mcp-gitlab": "gitlab.svg",
   "mcp-dagster": "dagster.svg",
@@ -151,6 +152,13 @@ const services: Svc[] = [
     anchor: "mcp-hubspot",
     hint: "CRM & marketing",
     detail: "Contacts, companies, deals, tickets, activités et campagnes via OAuth PKCE.",
+  },
+  {
+    cat: "forge",
+    name: "Atlassian",
+    anchor: "mcp-atlassian",
+    hint: "Jira + Confluence",
+    detail: "Tickets, pages, contexte delivery et actions multi-étapes via OAuth 2.1.",
   },
   {
     cat: "forge",

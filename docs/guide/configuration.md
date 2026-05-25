@@ -91,6 +91,7 @@ Groupes principaux dans `.env.example` :
 - **Elasticsearch** — URL cluster, clé API ou login/mot de passe.
 - **Grafana / Prometheus** — URL du stack monitoring + jetons si besoin.
 - **Datadog** — URL MCP Datadog + clés API / application (souvent dans les headers côté UI TaTi).
+- **Atlassian / Jira + Confluence** — `https://mcp.atlassian.com/v1/mcp` + access token OAuth 2.1 en header `Authorization: Bearer …`.
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + jeton MCP en header `Authorization: Bearer …` (Paramètres → Serveurs MCP).
 - **HubSpot** — `https://mcp.hubspot.com/` + access token OAuth HubSpot en header `Authorization: Bearer …` (OAuth PKCE requis).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` pour le bridge local `mcp-mulesoft`.

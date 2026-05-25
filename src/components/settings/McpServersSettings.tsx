@@ -172,6 +172,16 @@ const PRESETS: Array<{
     icon: <GitBranch className="h-3.5 w-3.5 text-orange-500" />,
   },
   {
+    label: "Atlassian (Jira + Confluence)",
+    name: "Atlassian",
+    url: "https://mcp.atlassian.com/v1/mcp",
+    hint: "Atlassian Rovo MCP distant (Jira, Confluence, Compass ; OAuth 2.1 requis)",
+    icon: <Workflow className="h-3.5 w-3.5 text-[#0052CC]" />,
+    headersTemplate: {
+      Authorization: "Bearer YOUR_ATLASSIAN_OAUTH_ACCESS_TOKEN",
+    },
+  },
+  {
     label: "Elasticsearch",
     name: "Elasticsearch",
     url: "http://mcp-elasticsearch:8080/mcp",
@@ -329,6 +339,8 @@ function getServerIcon(name: string): ReactNode {
     return <Cloud className="h-3.5 w-3.5 text-sky-600" />;
   if (key.includes("github") || key.includes("gitlab"))
     return <GitBranch className="h-3.5 w-3.5" />;
+  if (key.includes("atlassian") || key.includes("jira") || key.includes("confluence"))
+    return <Workflow className="h-3.5 w-3.5 text-[#0052CC]" />;
   if (key.includes("elastic")) return <Search className="h-3.5 w-3.5 text-teal-600" />;
   if (key.includes("grafana")) return <BarChart3 className="h-3.5 w-3.5 text-orange-600" />;
   if (key.includes("prometheus")) return <Activity className="h-3.5 w-3.5 text-red-600" />;
