@@ -48,7 +48,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | GitHub            | 8007             | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
 | GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
 | Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
-| monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`        | OAuth access token（可选 `Api-Version` header）                            |
+| monday.com MCP    | —（HTTPS）       | `https://mcp.monday.com/mcp`        | OAuth access token（可选 `Api-Version` header）                          |
 | Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord           | 8010             | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
