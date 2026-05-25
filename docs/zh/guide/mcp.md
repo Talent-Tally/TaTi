@@ -6,7 +6,6 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 下表**端口**为 `.env.example` 默认**主机端口**，可修改：请保持 `.env`、`docker compose` 与 TaTi 中保存的 URL 一致（例如修改 `MCP_SLACK_PORT` 后，`http://localhost:…/mcp` 也会变）。
 :::
 
-
 ## MCP 架构（总览）
 
 <div style="margin:1rem 0;">
@@ -62,6 +61,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | Slack             | 8006             | `http://mcp-slack:8006/mcp`         | `MCP_SLACK_*`                                                            |
 | Grafana           | 8020             | `http://mcp-grafana:8020/mcp`       | `MCP_GRAFANA_*`                                                          |
 | Prometheus        | 8021             | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
+| Salesforce MCP    | —（HTTPS）       | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | Datadog           | —（HTTPS）       | 见 Datadog 小节                     | `MCP_DATADOG_*` + 头字段                                                 |
 | Google Gmail/日历 | —（HTTPS）       | Google MCP 端点                     | `GOOGLE_*`, OAuth                                                        |
 | Moodle            | —（HTTPS）       | Moodle 插件 URL                     | `MCP_MOODLE_*`                                                           |
@@ -251,6 +251,28 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 **角色**：**Datadog 托管** MCP（默认 Compose 不含容器）—— APM、日志、指标视产品而定。
 
 **配置**：`MCP_DATADOG_MCP_URL`（美区/欧区）。密钥常以 **HTTP 头**在 TaTi 配置（`DD_API_KEY`、`DD_APPLICATION_KEY`）。
+
+---
+
+## MCP Salesforce {#mcp-salesforce}
+
+**角色**：连接 Salesforce 托管 MCP 服务器，无需本地 Docker 桥接。可访问 SObjects、Flow、Apex、API Catalog、Data 360 与 Tableau Next，具体取决于组织中启用的产品与权限。
+
+**配置**：
+
+1. 在 Salesforce 中创建 **External Client App**（MCP 不支持传统 Connected App）。
+2. OAuth scopes 包含 `mcp_api` 与 `refresh_token`，并启用 PKCE。
+3. 在 TaTi 中使用 preset **Salesforce**。
+4. 生产 URL：`https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads`。
+5. Sandbox / scratch org URL：`https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-reads`。
+6. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_SALESFORCE_ACCESS_TOKEN>"
+   }
+   ```
+
+建议先使用 `platform/sobject-reads`。`platform/sobject-all`、`platform/sobject-mutations` 与 `platform/sobject-deletes` 会开放写入或删除能力，应限制在受控环境。
 
 ---
 

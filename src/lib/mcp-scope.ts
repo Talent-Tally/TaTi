@@ -26,6 +26,16 @@ const ALIASES_BY_TOKEN: Record<string, string[]> = {
   discord: ["discord"],
   moodle: ["moodle"],
   mulesoft: ["mulesoft", "mule", "anypoint", "anypoint platform"],
+  salesforce: [
+    "salesforce",
+    "sf",
+    "sfdc",
+    "crm",
+    "sales cloud",
+    "service cloud",
+    "data 360",
+    "tableau next",
+  ],
   notion: ["notion"],
 };
 

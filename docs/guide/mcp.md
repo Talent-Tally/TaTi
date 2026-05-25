@@ -62,6 +62,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | Prometheus            | 8021                | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
 | n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
 | MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`      | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
+| Salesforce Hosted MCP | — (HTTPS)           | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | Datadog               | — (HTTPS)           | Voir section Datadog                | `MCP_DATADOG_*` + headers                                                |
 | Brevo                 | — (HTTPS)           | Voir section Brevo                  | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
 | Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                | `GOOGLE_*`, OAuth                                                        |
@@ -588,6 +589,66 @@ Les secrets restent en **headers** côté enregistrement MCP TaTi (comme Datadog
 - **Early access** : la liste d’outils peut évoluer selon votre compte Brevo.
 
 **Doc officielle** : [Brevo MCP Protocol](https://developers.brevo.com/docs/mcp-protocol)
+
+---
+
+## MCP Salesforce {#mcp-salesforce}
+
+**Rôle** : connecter TaTi aux **serveurs MCP hébergés Salesforce**. Ils exposent les produits Salesforce compatibles MCP sans bridge Docker local : SObjects, Flow, Apex, API Catalog, Data 360, Prompt Builder et Tableau Next selon ce qui est activé dans votre organisation.
+
+**Cas d’usage avec TaTi**
+
+- Lire et rechercher des objets Salesforce standard ou custom via `platform/sobject-reads`.
+- Lancer des automatisations contrôlées via Flow ou méthodes Apex exposées en MCP.
+- Interroger Data 360 ou Tableau Next pour des questions CRM / analytics en langage naturel.
+
+**Pré-requis Salesforce**
+
+1. Créer une **External Client App** dans Salesforce. Les anciennes Connected Apps ne sont pas supportées pour les clients MCP Salesforce.
+2. Activer OAuth avec le scope **Access MCP servers** (`mcp_api`) et **refresh_token**.
+3. Sélectionner **JWT-based access tokens for named users** et **Require PKCE**.
+4. Récupérer la **Consumer Key** (`SALESFORCE_OAUTH_CLIENT_ID`).
+5. Obtenir un access token OAuth pour l’utilisateur autorisé, puis le passer à TaTi via `Authorization: Bearer ...`.
+
+**URLs MCP**
+
+- Production : `https://api.salesforce.com/platform/mcp/v1/<SERVER-NAME>`
+- Sandbox / scratch org : `https://api.salesforce.com/platform/mcp/v1/sandbox/<SERVER-NAME>`
+
+Exemples de serveurs utiles :
+
+- `platform/sobject-reads` : lecture et requêtes SObject, recommandé pour commencer.
+- `platform/sobject-all` : CRUD complet, à réserver aux environnements contrôlés.
+- `platform/sobject-mutations` : création et mise à jour.
+- `platform/sobject-deletes` : suppressions uniquement.
+- `analytics/tableau-next` : Tableau Next / agent analytics.
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **Salesforce**.
+2. Garder l’URL par défaut pour commencer en lecture :
+   `https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads`
+3. Pour sandbox, remplacer par :
+   `https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-reads`
+4. Remplacer le header :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_SALESFORCE>"
+   }
+   ```
+5. Activer le serveur, puis **Tester**.
+
+::: warning
+Commencez par `platform/sobject-reads`. Les serveurs `sobject-all`, `mutations` et `deletes` donnent des capacités de modification ou suppression qui doivent être réservées aux utilisateurs et environnements explicitement autorisés.
+:::
+
+**Variables `.env` (référence, optionnel)**
+
+```bash
+MCP_SALESFORCE_MCP_URL=https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads
+SALESFORCE_OAUTH_CLIENT_ID=
+SALESFORCE_ACCESS_TOKEN=
+```
 
 ---
 

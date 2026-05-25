@@ -34,6 +34,7 @@ const BRAND_BY_ANCHOR: Record<string, string> = {
   "mcp-dagster": "dagster.svg",
   "mcp-airflow": "airflow.svg",
   "mcp-mulesoft": "mulesoft.svg",
+  "mcp-salesforce": "salesforce.svg",
   "mcp-aws": "aws.svg",
   "mcp-azure": "azure.svg",
   "mcp-gcp": "gcp.svg",
@@ -177,6 +178,13 @@ const services: Svc[] = [
     anchor: "mcp-mulesoft",
     hint: "Anypoint Platform",
     detail: "Applications Mule, Exchange, Runtime Manager et Monitoring via Connected App.",
+  },
+  {
+    cat: "cloud",
+    name: "Salesforce",
+    anchor: "mcp-salesforce",
+    hint: "Hosted MCP",
+    detail: "SObjects, Flow, Apex, Data 360 et Tableau Next via OAuth mcp_api.",
   },
   {
     cat: "cloud",

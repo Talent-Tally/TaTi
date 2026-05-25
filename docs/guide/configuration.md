@@ -93,6 +93,7 @@ Groupes principaux dans `.env.example` :
 - **Datadog** — URL MCP Datadog + clés API / application (souvent dans les headers côté UI TaTi).
 - **Brevo** — `https://mcp.brevo.com/v1/brevo/mcp` + jeton MCP en header `Authorization: Bearer …` (Paramètres → Serveurs MCP).
 - **MuleSoft** — `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`, `MCP_MULESOFT_PORT` pour le bridge local `mcp-mulesoft`.
+- **Salesforce** — `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID` et access token OAuth en header `Authorization: Bearer …` (scope `mcp_api`).
 
 ---
 

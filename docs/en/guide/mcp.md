@@ -63,6 +63,7 @@ The **ports** below are **default host ports** from `.env.example`. You can chan
 | Prometheus              | 8021                 | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
 | n8n Builder MCP         | 8022                 | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
 | MuleSoft DX MCP         | 8023                 | `http://mcp-mulesoft:8023/mcp`      | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
+| Salesforce Hosted MCP   | — (HTTPS)            | `https://api.salesforce.com/...`    | `MCP_SALESFORCE_MCP_URL`, `SALESFORCE_OAUTH_CLIENT_ID`, access token     |
 | Datadog                 | — (HTTPS)            | See Datadog section                 | `MCP_DATADOG_*` + headers                                                |
 | Brevo                   | — (HTTPS)            | See Brevo section                   | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (Bearer header)               |
 | Google Gmail / Calendar | — (HTTPS)            | Google MCP endpoints                | `GOOGLE_*`, OAuth                                                        |
@@ -312,6 +313,66 @@ Secrets stay in TaTi MCP **headers** (like Datadog), not in the browser.
 - **Early access**: tool list may vary by Brevo account.
 
 **Official docs**: [Brevo MCP Protocol](https://developers.brevo.com/docs/mcp-protocol)
+
+---
+
+## MCP Salesforce {#mcp-salesforce}
+
+**Role**: connect TaTi to **Salesforce hosted MCP servers**. They expose MCP-ready Salesforce products without a local Docker bridge: SObjects, Flow, Apex, API Catalog, Data 360, Prompt Builder, and Tableau Next depending on your org configuration.
+
+**Typical use with TaTi**
+
+- Read and query standard or custom Salesforce objects through `platform/sobject-reads`.
+- Run controlled automations through Flow or Apex methods exposed as MCP tools.
+- Query Data 360 or Tableau Next for CRM / analytics questions in natural language.
+
+**Salesforce prerequisites**
+
+1. Create an **External Client App** in Salesforce. Classic Connected Apps are not supported for Salesforce MCP clients.
+2. Enable OAuth with **Access MCP servers** (`mcp_api`) and **refresh_token** scopes.
+3. Select **JWT-based access tokens for named users** and **Require PKCE**.
+4. Copy the **Consumer Key** (`SALESFORCE_OAUTH_CLIENT_ID`).
+5. Obtain an OAuth access token for the authorized user, then pass it to TaTi as `Authorization: Bearer ...`.
+
+**MCP URLs**
+
+- Production: `https://api.salesforce.com/platform/mcp/v1/<SERVER-NAME>`
+- Sandbox / scratch org: `https://api.salesforce.com/platform/mcp/v1/sandbox/<SERVER-NAME>`
+
+Useful server examples:
+
+- `platform/sobject-reads`: SObject reads and queries, recommended first.
+- `platform/sobject-all`: full CRUD, use only in controlled environments.
+- `platform/sobject-mutations`: create and update.
+- `platform/sobject-deletes`: delete operations only.
+- `analytics/tableau-next`: Tableau Next / analytics agent.
+
+**TaTi setup**
+
+1. **Settings → MCP servers** → **Salesforce** preset.
+2. Keep the default read-only URL to start:
+   `https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads`
+3. For sandbox, replace it with:
+   `https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-reads`
+4. Replace the header:
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_SALESFORCE_ACCESS_TOKEN>"
+   }
+   ```
+5. Enable the server and run **Test**.
+
+::: warning
+Start with `platform/sobject-reads`. `sobject-all`, `mutations`, and `deletes` expose write/delete capabilities and should be limited to explicitly authorized users and environments.
+:::
+
+**`.env` reference (optional)**
+
+```bash
+MCP_SALESFORCE_MCP_URL=https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads
+SALESFORCE_OAUTH_CLIENT_ID=
+SALESFORCE_ACCESS_TOKEN=
+```
 
 ---
 
