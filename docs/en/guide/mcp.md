@@ -47,6 +47,7 @@ The **ports** below are **default host ports** from `.env.example`. You can chan
 | Notion                  | 8004                 | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
 | GitHub                  | 8007                 | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
 | GitLab                  | 8008                 | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
+| Atlassian Rovo MCP      | — (HTTPS)            | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
 | Elasticsearch           | 8009 → 8080 internal | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord                 | 8010                 | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem              | 8011                 | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -373,6 +374,41 @@ Effective permissions follow the HubSpot user who authorizes the app. If HubSpot
 :::
 
 **Official docs**: [HubSpot MCP server](https://developers.hubspot.com/docs/guides/api/mcp)
+
+---
+
+## MCP Atlassian / Jira + Confluence {#mcp-atlassian}
+
+**Role**: connect TaTi to the **Atlassian Rovo remote MCP server** for Jira, Confluence, and Compass through one connector. This is the right integration for combining delivery status, tickets, docs, and product context.
+
+**Typical use with TaTi**
+
+- Cross-check Jira issues, GitHub PRs, and Confluence pages in one prompt.
+- Summarize Jira issues with their Confluence context.
+- Create or enrich Jira issues and Confluence pages depending on permissions.
+- Find issues without PRs, PRs without issues, or features without documentation.
+
+**TaTi setup**
+
+1. **Settings → MCP servers** → **Atlassian (Jira + Confluence)** preset.
+2. URL: `https://mcp.atlassian.com/v1/mcp`.
+3. Headers JSON:
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_ATLASSIAN_ACCESS_TOKEN>"
+   }
+   ```
+4. Enable the server and run **Test**.
+
+::: warning
+The Atlassian server uses OAuth 2.1 and respects the Atlassian user’s permissions. TaTi can call the endpoint with a Bearer token, but it does not yet run the full OAuth flow inside the UI.
+:::
+
+::: tip
+Atlassian recommends the `/v1/mcp` endpoint. Avoid the legacy SSE endpoint (`/v1/sse`), which is being deprecated.
+:::
+
+**Official docs**: [Atlassian Rovo MCP Server](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/)
 
 ---
 

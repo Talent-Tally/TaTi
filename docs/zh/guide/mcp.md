@@ -47,6 +47,7 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
 | Notion            | 8004             | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
 | GitHub            | 8007             | `http://mcp-github:8007/mcp`        | `MCP_GITHUB_TOKEN`                                                       |
 | GitLab            | 8008             | `http://mcp-gitlab:8008/mcp`        | `MCP_GITLAB_TOKEN`, `MCP_GITLAB_URL`                                     |
+| Atlassian MCP     | —（HTTPS）       | `https://mcp.atlassian.com/v1/mcp`  | OAuth 2.1 access token                                                   |
 | Elasticsearch     | 8009→容器 8080   | `http://mcp-elasticsearch:8080/mcp` | `MCP_ELASTICSEARCH_*`                                                    |
 | Discord           | 8010             | `http://mcp-discord:8010/mcp`       | `MCP_DISCORD_*`                                                          |
 | Filesystem        | 8011             | `http://mcp-filesystem:8011/mcp`    | `MCP_FILESYSTEM_ROOT`                                                    |
@@ -276,6 +277,33 @@ TaTi 并不把所有集成逻辑塞进 Web 二进制：每个领域（Slack、�
    ```
 
 TaTi 当前可以使用 Bearer token 调用远程 MCP，但 UI 内还没有 HubSpot OAuth PKCE flow。可先用 MCP Inspector 或专用 OAuth 集成生成 token。
+
+---
+
+## MCP Atlassian / Jira + Confluence {#mcp-atlassian}
+
+**角色**：连接 Atlassian Rovo 远程 MCP 服务器，通过一个连接器访问 Jira、Confluence 与 Compass。适合在 TaTi 中交叉分析 delivery、tickets、文档与产品上下文。
+
+**典型用途**：
+
+- 在同一个 prompt 中关联 Jira issue、GitHub PR 与 Confluence 页面。
+- 用 Confluence 上下文总结 Jira tickets。
+- 根据权限创建或补充 Jira issues 与 Confluence pages。
+- 找出没有 PR 的 tickets、没有 ticket 的 PR，或没有文档的 feature。
+
+**配置**：
+
+1. 在 TaTi 中使用 preset **Atlassian (Jira + Confluence)**。
+2. URL：`https://mcp.atlassian.com/v1/mcp`。
+3. Headers JSON：
+   ```json
+   {
+     "Authorization": "Bearer <YOUR_ATLASSIAN_ACCESS_TOKEN>"
+   }
+   ```
+4. 启用服务器并点击 **Test**。
+
+Atlassian 使用 OAuth 2.1，并遵循 Atlassian 用户权限。TaTi 当前可以使用 Bearer token 调用该 endpoint，但 UI 内还没有完整 OAuth flow。建议使用 `/v1/mcp`，不要使用旧的 `/v1/sse` endpoint。
 
 ---
 
