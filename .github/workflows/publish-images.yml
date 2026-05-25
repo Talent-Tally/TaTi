@@ -4,6 +4,8 @@ name: Publish container images
 # en général pas l’événement `release` pour un autre workflow. D’où le déclenchement
 # supplémentaire sur `workflow_run` quand `Release` se termine avec succès sur `main`.
 on:
+  push:
+    branches: ["main"]
   release:
     types: [published]
   workflow_run:
@@ -61,6 +63,11 @@ jobs:
             echo "checkout_ref=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "push_latest=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "push_latest=false" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "workflow_run" ]; then
             git fetch --tags --force
             SHA="${{ github.event.workflow_run.head_sha }}"
@@ -178,6 +185,9 @@ jobs:
           - image: tati-mcp-gitlab
             context: ./mcp-gitlab
             dockerfile: ./mcp-gitlab/Dockerfile
+          - image: tati-mcp-n8n
+            context: ./mcp-n8n
+            dockerfile: ./mcp-n8n/Dockerfile
           - image: tati-mcp-mulesoft
             context: ./mcp-mulesoft
             dockerfile: ./mcp-mulesoft/Dockerfile
