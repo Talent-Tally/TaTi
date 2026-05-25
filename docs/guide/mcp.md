@@ -41,6 +41,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | Connecteur            | Port hôte (défaut)  | URL type (dans le réseau Compose)   | Variables clés                                                           |
 | --------------------- | ------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
 | OpenMetadata          | 8001                | `http://mcp-openmetadata:8001/mcp`  | `OPENMETADATA_URL`, `OPENMETADATA_JWT`                                   |
+| Metabase MCP          | — (HTTPS)           | `https://YOUR-METABASE/api/mcp`     | OAuth 2.0 access token, `MB_SITE_URL` côté Metabase                      |
 | PostgreSQL            | 8002                | `http://mcp-postgres:8002/mcp`      | `MCP_POSTGRES_DATABASE_URL`, `MCP_POSTGRES_READ_ONLY`                    |
 | PDF                   | 8003                | `http://mcp-pdf:8003/mcp`           | `MCP_PDF_PUBLIC_BASE_URL`                                                |
 | Notion                | 8004                | `http://mcp-notion:8004/mcp`        | `MCP_NOTION_TOKEN`                                                       |
@@ -99,6 +100,50 @@ Les sections suivantes détaillent **rôle**, **cas d’usage**, **ce que le pon
 ::: warning
 Les mutations sur le catalogue sont sensibles : gardez `OPENMETADATA_ALLOW_MUTATIONS=false` tant que vous n’avez pas validé les flux ; utilisez un jeton de confirmation d’écriture si le pont l’exige.
 :::
+
+---
+
+## MCP Metabase {#mcp-metabase}
+
+**Rôle** : connecter TaTi au **serveur MCP intégré à votre instance Metabase** (`/api/mcp`) pour explorer les métadonnées BI, interroger tables et métriques, créer des questions et générer des dashboards. Les résultats restent limités aux permissions de l’utilisateur Metabase qui autorise le client.
+
+**Cas d’usage avec TaTi**
+
+- Chercher des tables, métriques et questions Metabase par mot-clé ou langage naturel.
+- Construire et exécuter des requêtes contrôlées via `construct_query`, `execute_query` ou `query`.
+- Créer des questions et dashboards à partir d’un brief métier.
+- Préparer des dashboards file-based avec de vrais noms de tables, champs et valeurs d’exemple.
+- Croiser contexte Metabase avec Slack, Linear, GitHub, Jira ou monday.com pour expliquer un KPI.
+
+**Configuration dans Metabase**
+
+1. Utiliser Metabase **0.61+** avec les fonctionnalités AI/MCP disponibles.
+2. Aller dans **Admin → AI → MCP**.
+3. Activer **MCP server**.
+4. Autoriser les clients nécessaires (Cursor / VS Code, Claude, ChatGPT) ou ajouter le domaine de votre client self-hosted.
+5. Vérifier que **Site URL** ou `MB_SITE_URL` correspond exactement à l’URL publique utilisée par TaTi.
+
+**Configuration dans TaTi**
+
+1. **Paramètres → Serveurs MCP** → preset **Metabase**.
+2. Remplacer l’URL par votre endpoint : `https://<votre-metabase>/api/mcp`.
+3. Headers JSON :
+   ```json
+   {
+     "Authorization": "Bearer <VOTRE_ACCESS_TOKEN_METABASE>"
+   }
+   ```
+4. Activer le serveur, puis **Tester**.
+
+::: warning
+Metabase utilise son propre serveur OAuth 2.0 embarqué. TaTi peut appeler l’endpoint avec un Bearer token, mais ne lance pas encore le flow OAuth complet dans l’UI. Si l’OAuth échoue sans écran de consentement, vérifiez d’abord `MB_SITE_URL` / **Site URL**.
+:::
+
+**Outils exposés**
+
+`search`, `get_table`, `get_table_field_values`, `get_metric`, `get_metric_field_values`, `construct_query`, `execute_query`, `query`, `create_question`, `create_dashboard`.
+
+**Doc officielle** : [Metabase MCP server](https://www.metabase.com/docs/latest/ai/mcp-server)
 
 ---
 

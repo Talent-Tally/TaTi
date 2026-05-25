@@ -94,6 +94,7 @@ Slack、Discord、PDF、Notion、filesystem：见 `.env.example` 中 `MCP_SLACK_
 - **Atlassian / Jira + Confluence** — `https://mcp.atlassian.com/v1/mcp`，OAuth 2.1 access token 放在 `Authorization: Bearer …` header 中。
 - **monday.com** — `https://mcp.monday.com/mcp`，OAuth access token 放在 `Authorization: Bearer …` header 中（可选 `Api-Version` header）。
 - **Linear** — `https://mcp.linear.app/mcp`，OAuth 2.1 access token 放在 `Authorization: Bearer …` header 中。
+- **Metabase** — `https://<your-metabase>/api/mcp`，OAuth 2.0 access token 放在 `Authorization: Bearer …` header 中；检查 Metabase 侧 `MB_SITE_URL`。
 - **HubSpot** — `https://mcp.hubspot.com/`，OAuth access token 放在 `Authorization: Bearer …` header 中（需要 OAuth PKCE）。
 - **Salesforce** — `MCP_SALESFORCE_MCP_URL`、`SALESFORCE_OAUTH_CLIENT_ID`，OAuth access token 放在 `Authorization: Bearer …` header 中（scope `mcp_api`）。
 
