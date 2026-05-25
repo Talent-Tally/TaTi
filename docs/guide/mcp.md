@@ -61,6 +61,7 @@ Les **ports** ci‑dessous sont les **ports hôte par défaut** du fichier `.env
 | Grafana               | 8020                | `http://mcp-grafana:8020/mcp`       | `MCP_GRAFANA_*`                                                          |
 | Prometheus            | 8021                | `http://mcp-prometheus:8021/mcp`    | `MCP_PROMETHEUS_*`                                                       |
 | n8n Builder MCP       | 8022                | `http://mcp-n8n:3000/mcp`           | `MCP_N8N_API_URL`, `MCP_N8N_API_KEY`, `MCP_N8N_AUTH_TOKEN`               |
+| MuleSoft DX MCP       | 8023                | `http://mcp-mulesoft:8023/mcp`      | `ANYPOINT_CLIENT_ID`, `ANYPOINT_CLIENT_SECRET`, `ANYPOINT_REGION`        |
 | Datadog               | — (HTTPS)           | Voir section Datadog                | `MCP_DATADOG_*` + headers                                                |
 | Brevo                 | — (HTTPS)           | Voir section Brevo                  | `MCP_BREVO_MCP_URL`, `MCP_BREVO_MCP_TOKEN` (header Bearer)               |
 | Google Gmail / Agenda | — (HTTPS)           | Endpoints Google MCP                | `GOOGLE_*`, OAuth                                                        |
@@ -687,6 +688,43 @@ Dans **Paramètres -> Serveurs MCP** :
   - l’hôte utilise `8022` pour n8n Builder ; le `3000` est interne au conteneur.
 - **Réponses incomplètes côté IA**
   - vérifier que le bon serveur MCP est actif dans TaTi (Builder vs Instance), puis retenter avec un prompt plus court.
+
+---
+
+## MCP MuleSoft DX {#mcp-mulesoft}
+
+**Rôle** : connecter TaTi à **Anypoint Platform** via le serveur officiel **MuleSoft DX MCP Server**. Le serveur MuleSoft fonctionne en `stdio` (`npx mulesoft-mcp-server start`) ; TaTi le lance via le bridge local `mcp-mulesoft`, qui expose un endpoint HTTP `/mcp` compatible avec l’application.
+
+**Cas d’usage avec TaTi**
+
+- Lister les applications Mule déployées et leurs statuts.
+- Rechercher / consulter des assets Exchange et specs API selon les scopes accordés.
+- Interroger Runtime Manager, Monitoring, API Manager et les métriques disponibles.
+- Préparer des diagnostics d’incident ou des revues d’environnement depuis le chat.
+
+**Pré-requis MuleSoft**
+
+1. Créer une **Connected App** Anypoint qui agit pour son propre compte.
+2. Récupérer `Client ID` et `Client Secret`.
+3. Donner les scopes nécessaires selon vos usages : `Read Applications`, `View Organization`, `Monitoring Viewer`, `View APIs Configuration`, `Exchange Viewer`, etc.
+4. Choisir la région `ANYPOINT_REGION` si nécessaire : `PROD_US`, `PROD_EU`, `PROD_CA` ou `PROD_JP`.
+
+**Configuration**
+
+```env
+ANYPOINT_CLIENT_ID=your-client-id
+ANYPOINT_CLIENT_SECRET=your-client-secret
+ANYPOINT_REGION=PROD_US
+MCP_MULESOFT_PORT=8023
+```
+
+- **Compose** : service `mcp-mulesoft`, port **8023**.
+- **URL dans TaTi** : `http://mcp-mulesoft:8023/mcp`.
+- **UI** : Paramètres → Serveurs MCP → preset **MuleSoft** → Test.
+
+::: warning
+Les droits effectifs sont ceux de la Connected App MuleSoft. Commencez avec des scopes **lecture seule** tant que les flux de mutation / déploiement ne sont pas validés.
+:::
 
 ---
 
