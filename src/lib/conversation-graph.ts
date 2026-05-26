@@ -231,9 +231,7 @@ export function buildGraphFromEdges(
   options?: { turnIndex?: number },
 ): ConnectorGraph {
   const filtered =
-    options?.turnIndex != null
-      ? edges.filter((e) => e.turnIndex === options.turnIndex)
-      : edges;
+    options?.turnIndex != null ? edges.filter((e) => e.turnIndex === options.turnIndex) : edges;
 
   const aggregated = options?.turnIndex != null ? filtered : mergeGraphEdges(filtered);
 

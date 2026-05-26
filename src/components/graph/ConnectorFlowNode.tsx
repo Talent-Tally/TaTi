@@ -141,10 +141,7 @@ function connectorStatus(
   return "active";
 }
 
-function connectorStatusMeta(
-  status: ConnectorStatus,
-  labels: Record<ConnectorStatus, string>,
-) {
+function connectorStatusMeta(status: ConnectorStatus, labels: Record<ConnectorStatus, string>) {
   const meta: Record<ConnectorStatus, { label: string; color: string; className: string }> = {
     active: {
       label: labels.active,
@@ -181,7 +178,9 @@ function ConnectorFlowNodeComponent({ data }: NodeProps) {
   const showOwner = d.showOwner ?? true;
   const avgLatency =
     d.latencySamples.length > 0
-      ? Math.round(d.latencySamples.reduce((sum, value) => sum + value, 0) / d.latencySamples.length)
+      ? Math.round(
+          d.latencySamples.reduce((sum, value) => sum + value, 0) / d.latencySamples.length,
+        )
       : null;
   const status = connectorStatus(d.callCount, d.hasError, avgLatency, d.pulseStatus);
   const statusMeta = connectorStatusMeta(status, {
@@ -213,9 +212,7 @@ function ConnectorFlowNodeComponent({ data }: NodeProps) {
       <div className="border-b border-border/60 px-3 py-2 dark:border-white/10">
         <div className="flex items-center gap-2">
           <Database className="h-3.5 w-3.5 text-muted-foreground" />
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {d.serverName}
-          </p>
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold">{d.serverName}</p>
         </div>
         {showOwner && d.ownerName ? (
           <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -231,7 +228,12 @@ function ConnectorFlowNodeComponent({ data }: NodeProps) {
             <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
               {t("chat.pipeState")}
             </span>
-            <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", statusMeta.className)}>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs font-semibold",
+                statusMeta.className,
+              )}
+            >
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: statusMeta.color }}
@@ -289,7 +291,11 @@ function ConnectorFlowNodeComponent({ data }: NodeProps) {
             <span className="flex min-w-0 items-center gap-1.5 rounded-lg bg-background/70 px-2 py-1 text-xs font-semibold dark:bg-white/10">
               {showConnectorLogo ? (
                 iconSrc ? (
-                  <img src={iconSrc} alt="" className="h-4 w-4 shrink-0 rounded-sm object-contain" />
+                  <img
+                    src={iconSrc}
+                    alt=""
+                    className="h-4 w-4 shrink-0 rounded-sm object-contain"
+                  />
                 ) : (
                   <span>{d.serverName.slice(0, 2).toUpperCase()}</span>
                 )

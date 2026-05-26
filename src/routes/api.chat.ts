@@ -60,10 +60,7 @@ type SseEvent =
   | { type: "done" };
 
 function lastConnectorInCurrentTurn(messages: ChatDbMessage[]): string | null {
-  const currentTurnIndex = Math.max(
-    0,
-    messages.filter((m) => m.role === "user").length - 1,
-  );
+  const currentTurnIndex = Math.max(0, messages.filter((m) => m.role === "user").length - 1);
   let turn = -1;
   let last: string | null = null;
   for (const m of messages) {

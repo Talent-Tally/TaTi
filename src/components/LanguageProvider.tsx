@@ -228,8 +228,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "chat.graphLayout": "Réorganiser",
     "chat.graphQuestions": "Questions",
     "chat.graphEmpty": "Aucune question pour l’instant.",
-    "chat.graphNoConnectors":
-      "Aucun connecteur MCP n’a encore été appelé dans cette conversation.",
+    "chat.graphNoConnectors": "Aucun connecteur MCP n’a encore été appelé dans cette conversation.",
     "chat.graphNodes": "nœuds",
     "chat.graphEdges": "liens",
     "chat.graphZoomIn": "Zoom avant",
