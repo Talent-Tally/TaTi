@@ -12,11 +12,24 @@ import {
   ArrowDown,
   Camera,
   FileText,
+  GitBranch,
+  Maximize2,
   Mic,
+  Minimize2,
   Plus,
   Square,
   X,
 } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { ConversationGraphPanel } from "@/components/ConversationGraphPanel";
+import { useI18n } from "@/components/LanguageProvider";
+import type { GraphEdgeEvent } from "@/lib/conversation-graph";
 import { cn } from "@/lib/utils";
 import {
   getMessageAttachments,
@@ -68,6 +81,16 @@ type ChatSseEvent =
       arguments?: unknown;
     }
   | { type: "tool_call_result"; id: string; result?: unknown; error?: string }
+  | {
+      type: "graph_edge";
+      turnIndex: number;
+      from: string | null;
+      to: string;
+      toolId: string;
+      toolName: string;
+      error?: boolean;
+      durationMs?: number;
+    }
   | { type: "error"; message: string };
 
 type ComposerAttachment = {
@@ -280,6 +303,16 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   const streamingMsgRef = useRef<{ id: string; text: string } | null>(null);
   const chatAbortRef = useRef<AbortController | null>(null);
   const auth = useAuth();
+  const { t } = useI18n();
+  const [graphOpen, setGraphOpen] = useState(false);
+  const [graphSelectedTurnId, setGraphSelectedTurnId] = useState<string | null>(null);
+  const [graphHighlightedServer, setGraphHighlightedServer] = useState<string | null>(null);
+  const [graphExpanded, setGraphExpanded] = useState(false);
+  const [liveGraphEvents, setLiveGraphEvents] = useState<GraphEdgeEvent[]>([]);
+  const graphOwnerName =
+    [auth.user?.first_name, auth.user?.last_name].filter(Boolean).join(" ").trim() ||
+    auth.user?.email ||
+    undefined;
 
   const isNearBottom = () => {
     const el = scrollRef.current;
@@ -303,6 +336,9 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 
   // Load existing messages
   useEffect(() => {
+    setLiveGraphEvents([]);
+    setGraphSelectedTurnId(null);
+    setGraphHighlightedServer(null);
     let cancelled = false;
     (async () => {
       const { data } = await supabase
@@ -716,6 +752,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
             serverName: evt.serverName ?? "—",
             arguments: evt.arguments,
             status: "running",
+            createdAt: new Date().toISOString(),
           },
         },
       ]);
@@ -742,6 +779,19 @@ export function ChatView({ conversationId }: { conversationId: string }) {
             : it,
         ),
       );
+    } else if (evt.type === "graph_edge") {
+      setLiveGraphEvents((prev) => [
+        ...prev,
+        {
+          turnIndex: evt.turnIndex,
+          from: evt.from,
+          to: evt.to,
+          toolId: evt.toolId,
+          toolName: evt.toolName,
+          error: evt.error,
+          durationMs: evt.durationMs,
+        },
+      ]);
     } else if (evt.type === "error") {
       setError(evt.message);
     }
@@ -758,10 +808,70 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     <div className="relative flex h-screen flex-1 flex-col overflow-hidden min-w-0">
       <ChatBackground3d />
       <div className="relative z-30 border-b border-border bg-background/80 backdrop-blur px-4 py-2">
-        <div className="max-w-6xl mx-auto">
-          <ConversationProviderSelector conversationId={conversationId} />
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <ConversationProviderSelector conversationId={conversationId} />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => setGraphOpen(true)}
+          >
+            <GitBranch className="h-4 w-4 mr-1.5" />
+            {t("chat.openGraph")}
+          </Button>
         </div>
       </div>
+      <Sheet open={graphOpen} onOpenChange={setGraphOpen}>
+        <SheetContent
+          side="right"
+          className={cn(
+            "flex h-full w-full flex-col gap-0 p-0 transition-[max-width,width] duration-300",
+            graphExpanded ? "sm:max-w-[calc(100vw-24px)]" : "sm:max-w-3xl",
+          )}
+        >
+          <SheetHeader className="shrink-0 border-b border-border px-4 py-3 pr-12 text-left">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <SheetTitle>{t("chat.graphTitle")}</SheetTitle>
+                <SheetDescription className="text-xs">
+                  {t("chat.graphMacro")} / {t("chat.graphMicro")}
+                </SheetDescription>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                title={graphExpanded ? t("chat.graphCollapse") : t("chat.graphExpand")}
+                onClick={() => setGraphExpanded((value) => !value)}
+              >
+                {graphExpanded ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
+                <span className="sr-only">
+                  {graphExpanded ? t("chat.graphCollapse") : t("chat.graphExpand")}
+                </span>
+              </Button>
+            </div>
+          </SheetHeader>
+          <div className="min-h-0 flex-1">
+            <ConversationGraphPanel
+              items={items}
+              liveGraphEvents={liveGraphEvents}
+              selectedTurnId={graphSelectedTurnId}
+              onSelectTurn={setGraphSelectedTurnId}
+              highlightedServer={graphHighlightedServer}
+              onHighlightServer={setGraphHighlightedServer}
+              ownerName={graphOwnerName}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
       <div ref={scrollRef} onScroll={onScroll} className="relative z-10 flex-1 overflow-y-auto">
         <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6 pb-36 space-y-4">
           {items.length === 0 && (
@@ -1210,6 +1320,24 @@ function MessageBubble({
 
 function buildItemsFromDb(msgs: DbMessage[]): DisplayItem[] {
   const items: DisplayItem[] = [];
+  const toolIdsReferencedByAssistant = new Set<string>();
+
+  for (const m of msgs) {
+    if (m.role !== "assistant") continue;
+    const tcs = (m.tool_calls ?? []) as ToolCallMeta[];
+    for (const tc of tcs) {
+      toolIdsReferencedByAssistant.add(tc.id);
+    }
+  }
+
+  const parseToolResult = (content: string): unknown => {
+    try {
+      return JSON.parse(content);
+    } catch {
+      return content;
+    }
+  };
+
   for (const m of msgs) {
     if (m.role === "user") {
       const storedAttachments = getMessageAttachments(m.id);
@@ -1253,11 +1381,25 @@ function buildItemsFromDb(msgs: DbMessage[]): DisplayItem[] {
             arguments: parsedArgs,
             result: parsedResult,
             status: toolMsg ? "done" : "running",
+            createdAt: toolMsg?.created_at ?? m.created_at,
           },
         });
       }
+    } else if (m.role === "tool" && !toolIdsReferencedByAssistant.has(m.tool_call_id ?? "")) {
+      items.push({
+        type: "tool",
+        id: m.id,
+        toolCall: {
+          id: m.tool_call_id ?? m.id,
+          name: m.tool_name ?? "tool",
+          serverName: m.server_name ?? "—",
+          arguments: {},
+          result: parseToolResult(m.content),
+          status: "done",
+          createdAt: m.created_at,
+        },
+      });
     }
-    // tool messages are folded into the assistant turn above; skip
   }
   return items;
 }

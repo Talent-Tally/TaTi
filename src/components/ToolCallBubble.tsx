@@ -12,6 +12,8 @@ export interface ToolCallDisplay {
   result?: unknown;
   error?: string;
   status: "running" | "done" | "error";
+  createdAt?: string;
+  durationMs?: number;
 }
 
 export function ToolCallBubble({ call }: { call: ToolCallDisplay }) {

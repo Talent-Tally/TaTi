@@ -272,3 +272,7 @@
     font-weight: 600;
   }
 }
+
+.conversation-graph-export .react-flow__edge-path {
+  fill: none;
+}

@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
+    pool: "threads",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/unit/**/*.test.ts"],
     exclude: ["tests/e2e/**", "node_modules/**", "dist/**", "coverage/**"],
   },
