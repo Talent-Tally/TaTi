@@ -205,46 +205,43 @@ function toFlowElements(
     parallelGroups.set(key, [...(parallelGroups.get(key) ?? []), edge]);
   }
 
-  const flowEdges: Edge[] = visibleGraphEdges
-    .map((e: ConnectorGraphEdge) => {
-      const active =
-        options.highlightTurn == null || e.turnIndex === options.highlightTurn;
-      const isContextEdge = e.kind === "context";
-      const isIndirectEdge = e.kind === "indirect";
-      const parallelKey = `${e.from}->${e.to}`;
-      const parallelGroup = parallelGroups.get(parallelKey) ?? [e];
-      const edgeColor = e.hasError
-        ? "var(--destructive)"
-        : active
-          ? "var(--foreground)"
-          : "var(--muted-foreground)";
+  const flowEdges: Edge[] = visibleGraphEdges.map((e: ConnectorGraphEdge) => {
+    const active = options.highlightTurn == null || e.turnIndex === options.highlightTurn;
+    const isContextEdge = e.kind === "context";
+    const isIndirectEdge = e.kind === "indirect";
+    const parallelKey = `${e.from}->${e.to}`;
+    const parallelGroup = parallelGroups.get(parallelKey) ?? [e];
+    const edgeColor = e.hasError
+      ? "var(--destructive)"
+      : active
+        ? "var(--foreground)"
+        : "var(--muted-foreground)";
 
-      return {
-        id: e.id,
-        source: e.from,
-        target: e.to,
-        type: "connectorFlow",
-        animated: active && !e.hasError && !isContextEdge && !isIndirectEdge,
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: edgeColor,
-          width: 16,
-          height: 16,
-        },
-        style: {
-          strokeWidth:
-            isContextEdge || isIndirectEdge ? 2.2 : 1.8 + (e.weight / maxWeight) * 1.1,
-          stroke: edgeColor,
-          strokeDasharray: isIndirectEdge ? "6 5" : undefined,
-          opacity: active ? 1 : 0.45,
-        },
-        data: {
-          parallelIndex: parallelGroup.findIndex((edge) => edge.id === e.id),
-          parallelCount: parallelGroup.length,
-          self: e.from === e.to,
-        },
-      };
-    });
+    return {
+      id: e.id,
+      source: e.from,
+      target: e.to,
+      type: "connectorFlow",
+      animated: active && !e.hasError && !isContextEdge && !isIndirectEdge,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: edgeColor,
+        width: 16,
+        height: 16,
+      },
+      style: {
+        strokeWidth: isContextEdge || isIndirectEdge ? 2.2 : 1.8 + (e.weight / maxWeight) * 1.1,
+        stroke: edgeColor,
+        strokeDasharray: isIndirectEdge ? "6 5" : undefined,
+        opacity: active ? 1 : 0.45,
+      },
+      data: {
+        parallelIndex: parallelGroup.findIndex((edge) => edge.id === e.id),
+        parallelCount: parallelGroup.length,
+        self: e.from === e.to,
+      },
+    };
+  });
 
   return {
     nodes: layoutWithDagre(flowNodes, flowEdges),
@@ -263,7 +260,9 @@ function pulseForNode(
   const normalized = normalizeConnectorName(serverName);
   return (
     pulseByName.get(normalized) ??
-    [...pulseByName.entries()].find(([key]) => key.includes(normalized) || normalized.includes(key))?.[1] ??
+    [...pulseByName.entries()].find(
+      ([key]) => key.includes(normalized) || normalized.includes(key),
+    )?.[1] ??
     null
   );
 }
@@ -413,7 +412,8 @@ function PipeAppearanceDialog({
   ownerName?: string;
 }) {
   const { language, t } = useI18n();
-  const previewIcon = new URL("../../docs/public/icons/brands/postgresql.svg", import.meta.url).href;
+  const previewIcon = new URL("../../docs/public/icons/brands/postgresql.svg", import.meta.url)
+    .href;
   const previewDate = new Date("2026-05-26T00:54:00").toLocaleString(
     language === "en" ? "en-US" : "fr-FR",
     { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" },
@@ -516,12 +516,18 @@ function PipeAppearanceDialog({
                   {(appearance.showConnectorLogo || appearance.showConnectorName) && (
                     <span className="flex min-w-0 items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
                       {appearance.showConnectorLogo ? (
-                        <img src={previewIcon} alt="" className="h-4 w-4 rounded-sm object-contain" />
+                        <img
+                          src={previewIcon}
+                          alt=""
+                          className="h-4 w-4 rounded-sm object-contain"
+                        />
                       ) : null}
                       {appearance.showConnectorName ? <span>PostgreSQL</span> : null}
                     </span>
                   )}
-                  <span className="rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">Database</span>
+                  <span className="rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">
+                    Database
+                  </span>
                 </div>
               </div>
               <div className="flex items-center justify-between border-t border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-200">
@@ -607,8 +613,7 @@ export function ConversationGraphPanel({
     return turn?.index ?? null;
   }, [turns, selectedTurnId]);
 
-  const effectiveTurnIndex =
-    viewMode === "micro" ? selectedTurnIndex : hoverTurnIndex;
+  const effectiveTurnIndex = viewMode === "micro" ? selectedTurnIndex : hoverTurnIndex;
 
   const baseEdges = useMemo(() => {
     const fromItems = buildGraphFromItems(items).edges;
@@ -638,7 +643,15 @@ export function ConversationGraphPanel({
         ownerName,
         pulseByName,
       }),
-    [graph, effectiveTurnIndex, highlightedServer, ownerName, pipeAppearance, pulseByName, viewMode],
+    [
+      graph,
+      effectiveTurnIndex,
+      highlightedServer,
+      ownerName,
+      pipeAppearance,
+      pulseByName,
+      viewMode,
+    ],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
@@ -750,7 +763,10 @@ export function ConversationGraphPanel({
                 onAutoLayout={onAutoLayout}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
-              <Panel position="top-right" className="rounded-md bg-background/90 border px-2 py-1 text-[10px] text-muted-foreground shadow-sm">
+              <Panel
+                position="top-right"
+                className="rounded-md bg-background/90 border px-2 py-1 text-[10px] text-muted-foreground shadow-sm"
+              >
                 {graph.nodes.length} {t("chat.graphNodes")} · {graph.edges.length}{" "}
                 {t("chat.graphEdges")}
               </Panel>
