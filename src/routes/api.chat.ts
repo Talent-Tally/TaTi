@@ -38,15 +38,42 @@ type ChatDbMessage = {
   tool_calls?: unknown;
   tool_call_id?: string | null;
   tool_name?: string | null;
+  server_name?: string | null;
 };
 
 type SseEvent =
   | { type: "token"; content: string }
-  | { type: "tool_call_start"; id: string; name: string; serverName: string; arguments: unknown }
+  | { type: "tool_call_start"; id: string; name: string; serverName?: string; arguments: unknown }
   | { type: "tool_call_result"; id: string; result: unknown; error?: string }
+  | {
+      type: "graph_edge";
+      turnIndex: number;
+      from: string | null;
+      to: string;
+      toolId: string;
+      toolName: string;
+      error?: boolean;
+      durationMs?: number;
+    }
   | { type: "message_saved"; id: string; role: "assistant" | "tool" }
   | { type: "error"; message: string }
   | { type: "done" };
+
+function lastConnectorInCurrentTurn(messages: ChatDbMessage[]): string | null {
+  const currentTurnIndex = Math.max(0, messages.filter((m) => m.role === "user").length - 1);
+  let turn = -1;
+  let last: string | null = null;
+  for (const m of messages) {
+    if (m.role === "user") {
+      turn += 1;
+      continue;
+    }
+    if (m.role === "tool" && turn === currentTurnIndex && m.server_name) {
+      last = m.server_name;
+    }
+  }
+  return last;
+}
 
 /** Tri des outils MCP pour Anthropic : garder les actions n8n (API) avant la doc des nœuds. */
 function anthropicMcpToolSortKey(encodedName: string): [number, string] {
@@ -445,20 +472,33 @@ export const Route = createFileRoute("/api/chat")({
               >();
               const allTools: LlmTool[] = [];
               const originalToolNameByEncoded = new Map<string, string>();
+              const sessionByToolName = new Map<
+                string,
+                {
+                  session: Awaited<ReturnType<typeof mcpInitialize>>;
+                  serverName: string;
+                  serverId: string;
+                }
+              >();
 
               for (const srv of serversToConnect) {
                 try {
                   const headers = (srv.headers as Record<string, string>) || {};
                   const session = await mcpInitialize({ url: srv.url, headers });
                   const tools = await mcpListTools(session);
-                  sessions.set(shortServerId(srv.id), {
+                  const sessionEntry = {
                     session,
                     serverName: srv.name,
                     serverId: srv.id,
-                  });
+                  };
+                  sessions.set(shortServerId(srv.id), sessionEntry);
                   for (const t of tools) {
                     const encoded = encodeToolName(srv.id, t.name);
+                    const safeOriginal = t.name.replace(/[^a-zA-Z0-9_]/g, "_");
                     originalToolNameByEncoded.set(encoded, t.name);
+                    sessionByToolName.set(encoded, sessionEntry);
+                    sessionByToolName.set(t.name, sessionEntry);
+                    sessionByToolName.set(safeOriginal, sessionEntry);
                     allTools.push({
                       name: encoded,
                       description: `[${srv.name}] ${t.description ?? t.name}`,
@@ -635,6 +675,11 @@ export const Route = createFileRoute("/api/chat")({
               const seenToolSignatures = new Set<string>();
               let emittedAnyAssistantText = false;
               let clientAborted = false;
+              const currentTurnIndex = Math.max(
+                0,
+                promptDbMessages.filter((m) => m.role === "user").length - 1,
+              );
+              let lastConnectorInTurn = lastConnectorInCurrentTurn(promptDbMessages);
 
               for (let iter = 0; iter < loopBudget; iter++) {
                 let assistantContent = "";
@@ -751,16 +796,22 @@ export const Route = createFileRoute("/api/chat")({
                   }
                   const sig = toolCallSignature(tc);
                   const decoded = decodeToolName(tc.name);
-                  const sessionEntry = decoded ? sessions.get(decoded.serverShortId) : undefined;
+                  const sessionEntry = decoded
+                    ? sessions.get(decoded.serverShortId)
+                    : sessionByToolName.get(tc.name);
+
+                  const toServerName = sessionEntry?.serverName ?? null;
+                  const toolDisplayName = decoded?.toolName ?? tc.name;
 
                   send({
                     type: "tool_call_start",
                     id: tc.id,
-                    name: decoded?.toolName ?? tc.name,
-                    serverName: sessionEntry?.serverName ?? "unknown",
+                    name: toolDisplayName,
+                    serverName: toServerName ?? undefined,
                     arguments: tc.arguments,
                   });
 
+                  const toolStartedAt = Date.now();
                   let toolResultText = "";
                   let toolError: string | undefined;
                   if (seenToolSignatures.has(sig)) {
@@ -806,6 +857,20 @@ export const Route = createFileRoute("/api/chat")({
                     })(),
                     error: toolError,
                   });
+
+                  send({
+                    type: "graph_edge",
+                    turnIndex: currentTurnIndex,
+                    from: lastConnectorInTurn,
+                    to: toServerName ?? "unknown",
+                    toolId: tc.id,
+                    toolName: toolDisplayName,
+                    error: Boolean(toolError),
+                    durationMs: Date.now() - toolStartedAt,
+                  });
+                  if (toServerName) {
+                    lastConnectorInTurn = toServerName;
+                  }
 
                   const { data: toolSaved } = await supabaseAdmin
                     .from("messages")

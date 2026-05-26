@@ -87,7 +87,41 @@ type TranslationKey =
   | "pulseNotifier.title"
   | "pulseNotifier.description"
   | "github.title"
-  | "github.body";
+  | "github.body"
+  | "chat.openGraph"
+  | "chat.graphTitle"
+  | "chat.graphMacro"
+  | "chat.graphMicro"
+  | "chat.graphLayout"
+  | "chat.graphQuestions"
+  | "chat.graphEmpty"
+  | "chat.graphNoConnectors"
+  | "chat.graphNodes"
+  | "chat.graphEdges"
+  | "chat.graphZoomIn"
+  | "chat.graphZoomOut"
+  | "chat.graphRecenter"
+  | "chat.graphDownloadPng"
+  | "chat.graphOptions"
+  | "chat.graphExpand"
+  | "chat.graphCollapse"
+  | "chat.pipeAppearanceTitle"
+  | "chat.pipeAppearanceDescription"
+  | "chat.pipeDisplayOptions"
+  | "chat.pipeShowConnectorLogo"
+  | "chat.pipeShowConnectorName"
+  | "chat.pipeShowOwner"
+  | "chat.pipeReset"
+  | "chat.pipeOwner"
+  | "chat.pipeState"
+  | "chat.pipeChecks"
+  | "chat.pipeLastUsed"
+  | "chat.pipeUnavailable"
+  | "chat.pipeHistorical"
+  | "chat.pipeStatusActive"
+  | "chat.pipeStatusOff"
+  | "chat.pipeStatusSlow"
+  | "chat.pipeStatusInactive";
 
 const STORAGE_KEY = "tati-language";
 
@@ -187,6 +221,41 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "github.title": "Étoilez-nous sur GitHub",
     "github.body":
       "Contribuez avec une étoile pour aider les équipes data et ops à découvrir TaTi.",
+    "chat.openGraph": "Graphe MCP",
+    "chat.graphTitle": "Dépendances des connecteurs",
+    "chat.graphMacro": "Conversation",
+    "chat.graphMicro": "Question",
+    "chat.graphLayout": "Réorganiser",
+    "chat.graphQuestions": "Questions",
+    "chat.graphEmpty": "Aucune question pour l’instant.",
+    "chat.graphNoConnectors": "Aucun connecteur MCP n’a encore été appelé dans cette conversation.",
+    "chat.graphNodes": "nœuds",
+    "chat.graphEdges": "liens",
+    "chat.graphZoomIn": "Zoom avant",
+    "chat.graphZoomOut": "Zoom arrière",
+    "chat.graphRecenter": "Recentrer",
+    "chat.graphDownloadPng": "Télécharger en PNG",
+    "chat.graphOptions": "Options",
+    "chat.graphExpand": "Agrandir la zone",
+    "chat.graphCollapse": "Réduire la zone",
+    "chat.pipeAppearanceTitle": "Apparence des pipes",
+    "chat.pipeAppearanceDescription":
+      "Choisis les éléments à afficher dans la zone basse des pipes.",
+    "chat.pipeDisplayOptions": "Options d’affichage",
+    "chat.pipeShowConnectorLogo": "Afficher le logo du connecteur",
+    "chat.pipeShowConnectorName": "Afficher le nom du connecteur",
+    "chat.pipeShowOwner": "Afficher l’owner",
+    "chat.pipeReset": "Réinitialiser",
+    "chat.pipeOwner": "Owner",
+    "chat.pipeState": "État",
+    "chat.pipeChecks": "Checks",
+    "chat.pipeLastUsed": "Dernière utilisation",
+    "chat.pipeUnavailable": "non disponible",
+    "chat.pipeHistorical": "historique",
+    "chat.pipeStatusActive": "Actif",
+    "chat.pipeStatusOff": "Off",
+    "chat.pipeStatusSlow": "Lent",
+    "chat.pipeStatusInactive": "Inactif",
   },
   en: {
     "common.french": "Français",
@@ -281,6 +350,40 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "pulseNotifier.description": "A connector just switched to Failed.",
     "github.title": "Star us on GitHub",
     "github.body": "Give us a star to help data and ops teams discover TaTi.",
+    "chat.openGraph": "MCP graph",
+    "chat.graphTitle": "Connector dependencies",
+    "chat.graphMacro": "Conversation",
+    "chat.graphMicro": "Question",
+    "chat.graphLayout": "Re-layout",
+    "chat.graphQuestions": "Questions",
+    "chat.graphEmpty": "No questions yet.",
+    "chat.graphNoConnectors": "No MCP connector has been called in this conversation yet.",
+    "chat.graphNodes": "nodes",
+    "chat.graphEdges": "edges",
+    "chat.graphZoomIn": "Zoom in",
+    "chat.graphZoomOut": "Zoom out",
+    "chat.graphRecenter": "Recenter",
+    "chat.graphDownloadPng": "Download PNG",
+    "chat.graphOptions": "Options",
+    "chat.graphExpand": "Expand panel",
+    "chat.graphCollapse": "Collapse panel",
+    "chat.pipeAppearanceTitle": "Pipe appearance",
+    "chat.pipeAppearanceDescription": "Choose which elements appear in the lower pipe area.",
+    "chat.pipeDisplayOptions": "Display options",
+    "chat.pipeShowConnectorLogo": "Show connector logo",
+    "chat.pipeShowConnectorName": "Show connector name",
+    "chat.pipeShowOwner": "Show owner",
+    "chat.pipeReset": "Reset",
+    "chat.pipeOwner": "Owner",
+    "chat.pipeState": "State",
+    "chat.pipeChecks": "Checks",
+    "chat.pipeLastUsed": "Last used",
+    "chat.pipeUnavailable": "unavailable",
+    "chat.pipeHistorical": "historical",
+    "chat.pipeStatusActive": "Active",
+    "chat.pipeStatusOff": "Off",
+    "chat.pipeStatusSlow": "Slow",
+    "chat.pipeStatusInactive": "Inactive",
   },
 };
 
