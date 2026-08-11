@@ -2,6 +2,8 @@
 
 TaTi est une plateforme proprietaire de copilote IA orientee delivery/ops, connectee a des services externes via MCP (Model Context Protocol).
 
+
+
 ## Lancer rapidement (self-hosted)
 
 Prerequis:
