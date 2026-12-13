@@ -303,7 +303,15 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseTextRef = useRef("");
   const streamingMsgRef = useRef<{ id: string; text: string } | null>(null);
+  const itemsMirrorRef = useRef<DisplayItem[]>([]);
+  itemsMirrorRef.current = items;
   const chatAbortRef = useRef<AbortController | null>(null);
+
+  const commitItems = (updater: (prev: DisplayItem[]) => DisplayItem[]) => {
+    const next = updater(itemsMirrorRef.current);
+    itemsMirrorRef.current = next;
+    setItems(next);
+  };
   const auth = useAuth();
   const { t } = useI18n();
   const [graphOpen, setGraphOpen] = useState(false);
@@ -743,7 +751,8 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       const cur = streamingMsgRef.current;
       if (!cur) return;
       cur.text += evt.content;
-      setItems((prev) => prev.map((it) => (it.id === cur.id ? { ...it, content: cur.text } : it)));
+      const text = cur.text;
+      commitItems((prev) => prev.map((it) => (it.id === cur.id ? { ...it, content: text } : it)));
     } else if (evt.type === "tool_call_start") {
       const toolItem: DisplayItem = {
         type: "tool",
@@ -757,7 +766,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           createdAt: new Date().toISOString(),
         },
       };
-      setItems((prev) => {
+      commitItems((prev) => {
         const last = prev[prev.length - 1];
         const hasPlaceholder =
           last?.type === "message" &&
@@ -765,6 +774,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
           last.streaming &&
           !(last.content ?? "").trim();
         if (hasPlaceholder) {
+          streamingMsgRef.current = { id: last.id, text: last.content ?? "" };
           return [...prev.slice(0, -1), toolItem, last];
         }
         const newTempId = `temp-${Date.now()}-${Math.random()}`;
@@ -778,7 +788,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     } else if (evt.type === "status") {
       setSearchStatus(evt.message);
     } else if (evt.type === "tool_call_result") {
-      setItems((prev) =>
+      commitItems((prev) =>
         prev.map((it) =>
           it.type === "tool" && it.toolCall?.id === evt.id
             ? {
