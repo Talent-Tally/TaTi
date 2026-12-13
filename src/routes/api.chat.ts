@@ -13,6 +13,7 @@ import type {
 import { getUserFromRequest, isAuthRequired } from "@/lib/auth.server";
 import { pool } from "@/lib/db.server";
 import { formatMcpScopeSystemHint, resolveMcpScope } from "@/lib/mcp-scope";
+import { answerFromCollectedResults, decideAgentStep, SYNTH_NUDGE } from "@/lib/agent-loop";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -57,6 +58,7 @@ type SseEvent =
     }
   | { type: "message_saved"; id: string; role: "assistant" | "tool" }
   | { type: "error"; message: string }
+  | { type: "status"; message: string }
   | { type: "done" };
 
 function lastConnectorInCurrentTurn(messages: ChatDbMessage[]): string | null {
@@ -153,60 +155,21 @@ function slimSchemaNode(node: unknown, depth: number, maxDepth: number): unknown
   return out;
 }
 
-function compactToolsForAnthropic(tools: LlmTool[]): LlmTool[] {
-  /** Assez large pour un serveur « n8n Builder » (~24 outils) + marge ; round-robin pour le reste. */
-  const MAX_TOOLS = 96;
-  const MAX_PER_SERVER = 32;
-
-  const byServer = new Map<string, LlmTool[]>();
-  for (const t of tools) {
-    const m = /^\[([^\]]+)\]/.exec(t.description ?? "");
-    const server = m?.[1] ?? "unknown";
-    const arr = byServer.get(server) ?? [];
-    arr.push(t);
-    byServer.set(server, arr);
-  }
-
-  const groups = Array.from(byServer.values()).map((arr) =>
-    arr
-      .slice()
-      .sort((a, b) => {
-        const [ta, na] = anthropicMcpToolSortKey(a.name);
-        const [tb, nb] = anthropicMcpToolSortKey(b.name);
-        if (ta !== tb) return ta - tb;
-        return na.localeCompare(nb);
-      })
-      .slice(0, MAX_PER_SERVER),
-  );
-
-  const selected: LlmTool[] = [];
-
-  // Pass 1: guarantee at least one tool per server when possible.
-  for (const arr of groups) {
-    if (selected.length >= MAX_TOOLS) break;
-    if (arr.length > 0) selected.push(arr[0]);
-  }
-
-  // Pass 2: round-robin fill remaining slots to stay fair across servers.
-  let cursor = 1;
-  while (selected.length < MAX_TOOLS) {
-    let addedInRound = false;
-    for (const arr of groups) {
-      if (selected.length >= MAX_TOOLS) break;
-      if (cursor < arr.length) {
-        selected.push(arr[cursor]);
-        addedInRound = true;
-      }
-    }
-    if (!addedInRound) break;
-    cursor += 1;
-  }
-
-  return selected.map((t) => ({
-    name: t.name,
-    description: (t.description ?? "").slice(0, 420),
-    parameters: slimToolParameters(t.parameters),
-  }));
+/** Allège les schémas, sans retirer d'outils : le nombre de systèmes ne doit pas bloquer la recherche. */
+function presentTools(tools: LlmTool[]): LlmTool[] {
+  return tools
+    .slice()
+    .sort((a, b) => {
+      const [ta, na] = anthropicMcpToolSortKey(a.name);
+      const [tb, nb] = anthropicMcpToolSortKey(b.name);
+      if (ta !== tb) return ta - tb;
+      return na.localeCompare(nb);
+    })
+    .map((t) => ({
+      name: t.name,
+      description: (t.description ?? "").slice(0, 420),
+      parameters: slimToolParameters(t.parameters),
+    }));
 }
 
 function sseLine(event: SseEvent): string {
@@ -458,7 +421,33 @@ export const Route = createFileRoute("/api/chat")({
         const stream = new ReadableStream<Uint8Array>({
           async start(controller) {
             const encoder = new TextEncoder();
-            const send = (e: SseEvent) => controller.enqueue(encoder.encode(sseLine(e)));
+            let streamClosed = false;
+            const keepAlive = setInterval(() => {
+              if (streamClosed || abortSignal.aborted) return;
+              try {
+                controller.enqueue(encoder.encode(`: ping\n\n`));
+              } catch {
+                streamClosed = true;
+              }
+            }, 12_000);
+            const closeStream = () => {
+              if (streamClosed) return;
+              streamClosed = true;
+              clearInterval(keepAlive);
+              try {
+                controller.close();
+              } catch {
+                /* déjà fermé */
+              }
+            };
+            const send = (e: SseEvent) => {
+              if (streamClosed) return;
+              try {
+                controller.enqueue(encoder.encode(sseLine(e)));
+              } catch {
+                streamClosed = true;
+              }
+            };
 
             try {
               // 5. Connect to MCP servers + gather tools (scoped if user named a server)
@@ -481,37 +470,66 @@ export const Route = createFileRoute("/api/chat")({
                 }
               >();
 
-              for (const srv of serversToConnect) {
-                try {
-                  const headers = (srv.headers as Record<string, string>) || {};
-                  const session = await mcpInitialize({ url: srv.url, headers });
-                  const tools = await mcpListTools(session);
-                  const sessionEntry = {
-                    session,
-                    serverName: srv.name,
-                    serverId: srv.id,
-                  };
-                  sessions.set(shortServerId(srv.id), sessionEntry);
-                  for (const t of tools) {
-                    const encoded = encodeToolName(srv.id, t.name);
-                    const safeOriginal = t.name.replace(/[^a-zA-Z0-9_]/g, "_");
-                    originalToolNameByEncoded.set(encoded, t.name);
-                    sessionByToolName.set(encoded, sessionEntry);
-                    sessionByToolName.set(t.name, sessionEntry);
-                    sessionByToolName.set(safeOriginal, sessionEntry);
-                    allTools.push({
-                      name: encoded,
-                      description: `[${srv.name}] ${t.description ?? t.name}`,
-                      parameters: (t.inputSchema as Record<string, unknown>) ?? {
-                        type: "object",
-                        properties: {},
-                      },
-                    });
+              if (serversToConnect.length > 0) {
+                send({
+                  type: "status",
+                  message: `Connexion à ${serversToConnect.length} système${serversToConnect.length > 1 ? "s" : ""}…`,
+                });
+              }
+              const connections = await Promise.all(
+                serversToConnect.map(async (srv) => {
+                  try {
+                    const headers = (srv.headers as Record<string, string>) || {};
+                    const session = await mcpInitialize(
+                      { url: srv.url, headers },
+                      { signal: abortSignal },
+                    );
+                    const tools = await mcpListTools(session, { signal: abortSignal });
+                    return { srv, session, tools, error: null as string | null };
+                  } catch (e) {
+                    if (abortSignal.aborted) throw e;
+                    return {
+                      srv,
+                      session: null,
+                      tools: [] as Awaited<ReturnType<typeof mcpListTools>>,
+                      error: e instanceof Error ? e.message : "unknown",
+                    };
                   }
-                } catch (e) {
+                }),
+              );
+              if (abortSignal.aborted) {
+                send({ type: "done" });
+                closeStream();
+                return;
+              }
+              for (const connection of connections) {
+                if (connection.error || !connection.session) {
                   send({
-                    type: "error",
-                    message: `MCP server "${srv.name}" failed to connect: ${e instanceof Error ? e.message : "unknown"}`,
+                    type: "status",
+                    message: `${connection.srv.name} est injoignable. La recherche continue sur les autres systèmes.`,
+                  });
+                  continue;
+                }
+                const sessionEntry = {
+                  session: connection.session,
+                  serverName: connection.srv.name,
+                  serverId: connection.srv.id,
+                };
+                sessions.set(shortServerId(connection.srv.id), sessionEntry);
+                for (const t of connection.tools) {
+                  const encoded = encodeToolName(connection.srv.id, t.name);
+                  const safeOriginal = t.name.replace(/[^a-zA-Z0-9_]/g, "_");
+                  originalToolNameByEncoded.set(encoded, t.name);
+                  sessionByToolName.set(encoded, sessionEntry);
+                  sessionByToolName.set(t.name, sessionEntry);
+                  sessionByToolName.set(safeOriginal, sessionEntry);
+                  allTools.push({
+                    name: encoded,
+                    description: `[${connection.srv.name}] ${t.description ?? t.name}`,
+                    parameters: (t.inputSchema as Record<string, unknown>) ?? {
+                      type: "object",
+                      properties: {},
+                    },
                   });
                 }
               }
@@ -520,13 +538,18 @@ export const Route = createFileRoute("/api/chat")({
               const messages: LlmMessage[] = [];
               let systemContent =
                 "You are a helpful AI assistant with access to tools from multiple MCP servers. " +
-                "When the user asks something that requires data, call the appropriate tool. " +
+                "When the user asks something that requires data, call the appropriate tools. " +
+                "SEARCH UNTIL COMPLETE: If the question can span several connected systems, call the relevant tools in the same turn. " +
+                "They run in parallel. The number of tools or systems is not a limit and must not stop the search. " +
+                "After results arrive, read them. If the answer is still incomplete, a system failed, or a result is partial or empty, call more tools or try different arguments. " +
+                "Do not stop after the first successful call. Finish only when you can answer from the gathered results. " +
+                "The user may stop the search; you must not stop it early. " +
+                "Do not repeat an identical tool call. Change the query or switch systems instead. " +
                 "After receiving tool results, summarize them clearly for the user. " +
                 "Always answer in the same language the user used. " +
                 "BREVITY AND PRIVACY OF REASONING: Do not show long chain-of-thought, step-by-step internal reasoning, or raw tool/SQL dumps. " +
                 "At most one short line of what you did (e.g. 'Requête sur le schéma bronze') is OK, then give results: tables, chart blocks, short insights. " +
                 "If the user did not ask for an audit log, do not list every micro-step. " +
-                "TOOL DISCIPLINE: Prefer ONE successful database/query tool call per user question. If the first query returns rows, STOP calling tools and answer from that data only — do not re-run similar queries in a loop. " +
                 "DATABASE FACTUALITY (critical): For schemas, table names, column names, row counts, or any catalog/metadata question, you MUST call the appropriate database/MCP tool first and copy ONLY what the tool returns. " +
                 "NEVER invent, guess, or recall table lists from training data — lists like customers, orders, products, employees, shippers, territories, Northwind-style names are often hallucinations. " +
                 "If the user asks for tables in schema bronze (or any schema), run a real query (e.g. via information_schema.tables / pg_catalog filtering table_schema) through the tool before answering. " +
@@ -578,6 +601,12 @@ export const Route = createFileRoute("/api/chat")({
               if (allTools.length === 0 && !scopeServerNames?.length) {
                 systemContent +=
                   " NO_TOOLS_CONNECTED: This session has zero MCP tools. You cannot run live database or schema queries. Do NOT invent table names, SQL results, row counts, or catalog contents. If the user asks for real data, say clearly that no MCP data tools are connected and they must enable an MCP server in the app settings.";
+              }
+              const connectedNames = [...sessions.values()].map((entry) => entry.serverName);
+              if (connectedNames.length > 0) {
+                systemContent +=
+                  ` CONNECTED_SYSTEMS (${connectedNames.length}): ${connectedNames.join(", ")}. ` +
+                  "Query every system that can hold the answer, in the same turn when possible. Do not stop after the first one.";
               }
               messages.push({
                 role: "system",
@@ -668,10 +697,9 @@ export const Route = createFileRoute("/api/chat")({
                 }
               }
 
-              // 7. Agent loop using the chosen adapter
+              // 7. Agent loop. Pas de plafond d'itérations : on fouille tant que
+              // de nouveaux outils sont demandés, sauf arrêt explicite de l'utilisateur.
               const adapter = getAdapter(providerConfig);
-              // Reserve the last loop for synthesis (no tools), to avoid ending with only tool calls.
-              const loopBudget = Math.max(providerConfig.max_tool_iterations, 2);
               const seenToolSignatures = new Set<string>();
               let emittedAnyAssistantText = false;
               let clientAborted = false;
@@ -680,244 +708,387 @@ export const Route = createFileRoute("/api/chat")({
                 promptDbMessages.filter((m) => m.role === "user").length - 1,
               );
               let lastConnectorInTurn = lastConnectorInCurrentTurn(promptDbMessages);
+              let hasSearched = false;
+              let tokensLive = false;
+              let forceAnswer = false;
+              let providerErrorStreak = 0;
+              let lastProviderError = "";
+              let emptyStreak = 0;
+              let noSearchStreak = 0;
+              let stuckStreak = 0;
+              const offeredTools = presentTools(allTools);
 
-              for (let iter = 0; iter < loopBudget; iter++) {
-                let assistantContent = "";
-                const assistantToolCalls: LlmToolCall[] = [];
-                let streamErrored = false;
-                const baseToolsForCall =
-                  providerConfig.kind === "anthropic"
-                    ? compactToolsForAnthropic(allTools)
-                    : allTools;
-                const isFinalSynthesisIter = iter === loopBudget - 1;
-                const toolsForCall = isFinalSynthesisIter ? [] : baseToolsForCall;
+              const flushText = (text: string) => {
+                if (!text) return;
+                emittedAnyAssistantText = true;
+                send({ type: "token", content: text });
+              };
 
-                const kindNorm = String(providerConfig.kind ?? "")
-                  .toLowerCase()
-                  .trim();
-                const forceToolChoiceRequired =
-                  kindNorm === "gemini" &&
-                  iter === 0 &&
-                  toolsForCall.length > 0 &&
-                  userMessageSuggestsDataOrCatalogQuery(lastUserText(messages));
-
-                const generator = adapter.streamChat({
-                  model,
-                  messages,
-                  tools: toolsForCall,
-                  temperature: providerConfig.temperature,
-                  toolChoice: forceToolChoiceRequired ? "required" : undefined,
-                  signal: abortSignal,
-                });
-
-                for await (const chunk of generator) {
-                  if (abortSignal.aborted) break;
-                  if (chunk.type === "text" && chunk.text) {
-                    assistantContent += chunk.text;
-                    emittedAnyAssistantText = true;
-                    send({ type: "token", content: chunk.text });
-                  } else if (chunk.type === "tool_call" && chunk.toolCall) {
-                    assistantToolCalls.push(chunk.toolCall);
-                  } else if (chunk.type === "error") {
-                    send({
-                      type: "error",
-                      message: `${providerConfig.name} (${providerConfig.kind}) : ${chunk.error}`,
-                    });
-                    streamErrored = true;
-                    break;
-                  }
-                }
-
-                if (abortSignal.aborted) {
-                  clientAborted = true;
-                  if (assistantContent.trim()) {
-                    const { data: partialSaved } = await supabaseAdmin
-                      .from("messages")
-                      .insert({
-                        conversation_id: conversationId,
-                        user_id: user?.id ?? null,
-                        role: "assistant",
-                        content: assistantContent,
-                        tool_calls: null,
-                      })
-                      .select()
-                      .single();
-                    if (partialSaved) {
-                      send({ type: "message_saved", id: partialSaved.id, role: "assistant" });
-                    }
-                  }
-                  break;
-                }
-
-                if (streamErrored) {
-                  send({ type: "done" });
-                  controller.close();
-                  return;
-                }
-
-                // Persist assistant message (in OpenAI-style tool_calls for DB compatibility)
+              const persistAssistant = async (content: string, toolCalls: LlmToolCall[]) => {
                 const dbToolCalls =
-                  assistantToolCalls.length > 0
-                    ? assistantToolCalls.map((tc) => ({
+                  toolCalls.length > 0
+                    ? toolCalls.map((tc) => ({
                         id: tc.id,
                         type: "function",
                         function: { name: tc.name, arguments: JSON.stringify(tc.arguments) },
                       }))
                     : null;
-
                 const { data: assistantSaved } = await supabaseAdmin
                   .from("messages")
                   .insert({
                     conversation_id: conversationId,
                     user_id: user?.id ?? null,
                     role: "assistant",
-                    content: assistantContent,
+                    content,
                     tool_calls: dbToolCalls,
                   })
                   .select()
                   .single();
-                if (assistantSaved)
+                if (assistantSaved) {
                   send({ type: "message_saved", id: assistantSaved.id, role: "assistant" });
+                }
+              };
 
-                messages.push({
-                  role: "assistant",
-                  content: assistantContent,
-                  toolCalls: assistantToolCalls.length > 0 ? assistantToolCalls : undefined,
+              const executeToolCalls = async (calls: LlmToolCall[]) => {
+                const fromConnector = lastConnectorInTurn;
+                const serverNames = [
+                  ...new Set(
+                    calls
+                      .map((tc) => {
+                        const decoded = decodeToolName(tc.name);
+                        const sessionEntry = decoded
+                          ? sessions.get(decoded.serverShortId)
+                          : sessionByToolName.get(tc.name);
+                        return sessionEntry?.serverName;
+                      })
+                      .filter((name): name is string => Boolean(name)),
+                  ),
+                ];
+                send({
+                  type: "status",
+                  message:
+                    serverNames.length > 0
+                      ? `Recherche en parallèle sur ${serverNames.length} système${serverNames.length > 1 ? "s" : ""} : ${serverNames.join(", ")}`
+                      : `Recherche en parallèle sur ${calls.length} outil${calls.length > 1 ? "s" : ""}…`,
                 });
 
-                if (assistantToolCalls.length === 0) break;
-                if (isFinalSynthesisIter) break;
+                const plan = calls.map((tc) => {
+                  const sig = toolCallSignature(tc);
+                  const duplicate = seenToolSignatures.has(sig);
+                  if (!duplicate) seenToolSignatures.add(sig);
+                  return { tc, duplicate };
+                });
+                const completed = new Set<string>();
 
-                // Execute tool calls
-                for (const tc of assistantToolCalls) {
+                await Promise.all(
+                  plan.map(async ({ tc, duplicate }) => {
+                    if (abortSignal.aborted) return;
+                    const decoded = decodeToolName(tc.name);
+                    const sessionEntry = decoded
+                      ? sessions.get(decoded.serverShortId)
+                      : sessionByToolName.get(tc.name);
+                    const toServerName = sessionEntry?.serverName ?? null;
+                    const toolDisplayName = decoded?.toolName ?? tc.name;
+
+                    send({
+                      type: "tool_call_start",
+                      id: tc.id,
+                      name: toolDisplayName,
+                      serverName: toServerName ?? undefined,
+                      arguments: tc.arguments,
+                    });
+
+                    const toolStartedAt = Date.now();
+                    let toolResultText = "";
+                    let toolError: string | undefined;
+                    if (duplicate) {
+                      toolError =
+                        "Appel déjà effectué avec les mêmes arguments. Les résultats précédents restent valables.";
+                      toolResultText = JSON.stringify({ warning: toolError, tool: tc.name });
+                    } else if (
+                      mcpScopeIds &&
+                      sessionEntry &&
+                      !mcpScopeIds.has(sessionEntry.serverId)
+                    ) {
+                      toolError = `Hors périmètre : seul(s) ${scopeServerNames?.join(", ") ?? "le serveur demandé"} — pas d'autres MCP pour ce tour.`;
+                      toolResultText = JSON.stringify({ error: toolError });
+                    } else if (!sessionEntry || !decoded) {
+                      toolError = `Tool "${tc.name}" not found on any connected MCP server`;
+                      toolResultText = JSON.stringify({ error: toolError });
+                    } else {
+                      try {
+                        const originalToolName =
+                          originalToolNameByEncoded.get(tc.name) ?? decoded.toolName;
+                        const result = await mcpCallTool(
+                          sessionEntry.session,
+                          originalToolName,
+                          tc.arguments,
+                          { signal: abortSignal },
+                        );
+                        if (abortSignal.aborted) return;
+                        toolResultText =
+                          typeof result === "string" ? result : JSON.stringify(result, null, 2);
+                      } catch (e) {
+                        if (abortSignal.aborted) return;
+                        toolError = e instanceof Error ? e.message : "Tool execution failed";
+                        toolResultText = JSON.stringify({ error: toolError });
+                      }
+                    }
+
+                    if (abortSignal.aborted) return;
+
+                    send({
+                      type: "tool_call_result",
+                      id: tc.id,
+                      result: (() => {
+                        try {
+                          return JSON.parse(toolResultText);
+                        } catch {
+                          return toolResultText;
+                        }
+                      })(),
+                      error: toolError,
+                    });
+
+                    send({
+                      type: "graph_edge",
+                      turnIndex: currentTurnIndex,
+                      from: fromConnector,
+                      to: toServerName ?? "unknown",
+                      toolId: tc.id,
+                      toolName: toolDisplayName,
+                      error: Boolean(toolError),
+                      durationMs: Date.now() - toolStartedAt,
+                    });
+
+                    const { data: toolSaved } = await supabaseAdmin
+                      .from("messages")
+                      .insert({
+                        conversation_id: conversationId,
+                        user_id: user?.id ?? null,
+                        role: "tool",
+                        content: toolResultText,
+                        tool_call_id: tc.id,
+                        tool_name: decoded?.toolName ?? tc.name,
+                        server_name: sessionEntry?.serverName ?? null,
+                      })
+                      .select()
+                      .single();
+                    if (toolSaved) send({ type: "message_saved", id: toolSaved.id, role: "tool" });
+
+                    messages.push({
+                      role: "tool",
+                      content: toolResultText,
+                      toolCallId: tc.id,
+                    });
+                    completed.add(tc.id);
+                  }),
+                );
+
+                if (abortSignal.aborted) {
+                  for (const { tc } of plan) {
+                    if (completed.has(tc.id)) continue;
+                    const cancelled = JSON.stringify({
+                      error: "Recherche arrêtée par l'utilisateur",
+                    });
+                    messages.push({
+                      role: "tool",
+                      content: cancelled,
+                      toolCallId: tc.id,
+                    });
+                    await supabaseAdmin.from("messages").insert({
+                      conversation_id: conversationId,
+                      user_id: user?.id ?? null,
+                      role: "tool",
+                      content: cancelled,
+                      tool_call_id: tc.id,
+                      tool_name: decodeToolName(tc.name)?.toolName ?? tc.name,
+                    });
+                  }
+                }
+
+                if (serverNames.length === 1) {
+                  lastConnectorInTurn = serverNames[0] ?? lastConnectorInTurn;
+                }
+              };
+
+              const publishCollectedResults = async () => {
+                const collected = messages
+                  .filter((message) => message.role === "tool")
+                  .map((message) => message.content);
+                const fallbackText =
+                  collected.length === 0 && lastProviderError
+                    ? `La recherche n'a pas pu aboutir : ${lastProviderError}`
+                    : answerFromCollectedResults(collected);
+                flushText(fallbackText);
+                await persistAssistant(fallbackText, []);
+              };
+
+              while (!abortSignal.aborted) {
+                let assistantContent = "";
+                const assistantToolCalls: LlmToolCall[] = [];
+                let streamErrored = false;
+                let streamedLive = false;
+                const toolsForCall = forceAnswer ? [] : offeredTools;
+
+                send({
+                  type: "status",
+                  message: forceAnswer
+                    ? "Rédaction de la réponse à partir des résultats…"
+                    : hasSearched
+                      ? "Lecture des résultats, poursuite de la recherche…"
+                      : "Choix des systèmes à interroger…",
+                });
+
+                const kindNorm = String(providerConfig.kind ?? "")
+                  .toLowerCase()
+                  .trim();
+                const forceToolChoiceRequired =
+                  !forceAnswer &&
+                  kindNorm === "gemini" &&
+                  !hasSearched &&
+                  toolsForCall.length > 0 &&
+                  userMessageSuggestsDataOrCatalogQuery(lastUserText(messages));
+
+                let generator: ReturnType<typeof adapter.streamChat>;
+                try {
+                  generator = adapter.streamChat({
+                    model,
+                    messages,
+                    tools: toolsForCall,
+                    temperature: providerConfig.temperature,
+                    toolChoice: forceToolChoiceRequired ? "required" : undefined,
+                    signal: abortSignal,
+                  });
+                } catch (error) {
                   if (abortSignal.aborted) {
                     clientAborted = true;
                     break;
                   }
-                  const sig = toolCallSignature(tc);
-                  const decoded = decodeToolName(tc.name);
-                  const sessionEntry = decoded
-                    ? sessions.get(decoded.serverShortId)
-                    : sessionByToolName.get(tc.name);
-
-                  const toServerName = sessionEntry?.serverName ?? null;
-                  const toolDisplayName = decoded?.toolName ?? tc.name;
-
-                  send({
-                    type: "tool_call_start",
-                    id: tc.id,
-                    name: toolDisplayName,
-                    serverName: toServerName ?? undefined,
-                    arguments: tc.arguments,
-                  });
-
-                  const toolStartedAt = Date.now();
-                  let toolResultText = "";
-                  let toolError: string | undefined;
-                  if (seenToolSignatures.has(sig)) {
-                    toolError = "Duplicate tool call skipped to avoid infinite loop";
-                    toolResultText = JSON.stringify({ warning: toolError, tool: tc.name });
-                  } else if (
-                    mcpScopeIds &&
-                    sessionEntry &&
-                    !mcpScopeIds.has(sessionEntry.serverId)
-                  ) {
-                    toolError = `Hors périmètre : seul(s) ${scopeServerNames?.join(", ") ?? "le serveur demandé"} — pas d'autres MCP pour ce tour.`;
-                    toolResultText = JSON.stringify({ error: toolError });
-                  } else if (!sessionEntry || !decoded) {
-                    toolError = `Tool "${tc.name}" not found on any connected MCP server`;
-                    toolResultText = JSON.stringify({ error: toolError });
-                  } else {
-                    try {
-                      const originalToolName =
-                        originalToolNameByEncoded.get(tc.name) ?? decoded.toolName;
-                      const result = await mcpCallTool(
-                        sessionEntry.session,
-                        originalToolName,
-                        tc.arguments,
-                      );
-                      toolResultText =
-                        typeof result === "string" ? result : JSON.stringify(result, null, 2);
-                    } catch (e) {
-                      toolError = e instanceof Error ? e.message : "Tool execution failed";
-                      toolResultText = JSON.stringify({ error: toolError });
-                    }
-                  }
-                  seenToolSignatures.add(sig);
-
-                  send({
-                    type: "tool_call_result",
-                    id: tc.id,
-                    result: (() => {
-                      try {
-                        return JSON.parse(toolResultText);
-                      } catch {
-                        return toolResultText;
-                      }
-                    })(),
-                    error: toolError,
-                  });
-
-                  send({
-                    type: "graph_edge",
-                    turnIndex: currentTurnIndex,
-                    from: lastConnectorInTurn,
-                    to: toServerName ?? "unknown",
-                    toolId: tc.id,
-                    toolName: toolDisplayName,
-                    error: Boolean(toolError),
-                    durationMs: Date.now() - toolStartedAt,
-                  });
-                  if (toServerName) {
-                    lastConnectorInTurn = toServerName;
-                  }
-
-                  const { data: toolSaved } = await supabaseAdmin
-                    .from("messages")
-                    .insert({
-                      conversation_id: conversationId,
-                      user_id: user?.id ?? null,
-                      role: "tool",
-                      content: toolResultText,
-                      tool_call_id: tc.id,
-                      tool_name: decoded?.toolName ?? tc.name,
-                      server_name: sessionEntry?.serverName ?? null,
-                    })
-                    .select()
-                    .single();
-                  if (toolSaved) send({ type: "message_saved", id: toolSaved.id, role: "tool" });
-
-                  messages.push({
-                    role: "tool",
-                    content: toolResultText,
-                    toolCallId: tc.id,
-                  });
+                  streamErrored = true;
+                  lastProviderError = error instanceof Error ? error.message : "erreur provider";
+                  generator = (async function* () {})();
                 }
 
-                if (clientAborted) break;
+                try {
+                  for await (const chunk of generator) {
+                    if (abortSignal.aborted) break;
+                    if (chunk.type === "text" && chunk.text) {
+                      assistantContent += chunk.text;
+                      if (tokensLive) {
+                        streamedLive = true;
+                        flushText(chunk.text);
+                      }
+                    } else if (chunk.type === "tool_call" && chunk.toolCall) {
+                      assistantToolCalls.push(chunk.toolCall);
+                    } else if (chunk.type === "error") {
+                      streamErrored = true;
+                      lastProviderError = chunk.error ?? "erreur provider";
+                      break;
+                    }
+                  }
+                } catch (error) {
+                  if (abortSignal.aborted) {
+                    clientAborted = true;
+                    if (assistantContent.trim()) {
+                      if (!streamedLive) flushText(assistantContent);
+                      await persistAssistant(assistantContent, []);
+                    }
+                    break;
+                  }
+                  streamErrored = true;
+                  lastProviderError = error instanceof Error ? error.message : "erreur provider";
+                }
+
+                if (clientAborted || abortSignal.aborted) break;
+
+                if (streamErrored) providerErrorStreak += 1;
+
+                const freshToolCallCount = assistantToolCalls.filter(
+                  (tc) => !seenToolSignatures.has(toolCallSignature(tc)),
+                ).length;
+
+                const decision = decideAgentStep({
+                  aborted: false,
+                  streamErrored,
+                  providerErrorStreak,
+                  forceAnswer,
+                  toolCallCount: assistantToolCalls.length,
+                  freshToolCallCount,
+                  assistantText: assistantContent,
+                  hasSearched,
+                  toolsAvailable: offeredTools.length > 0,
+                  emptyStreak,
+                  noSearchStreak,
+                  stuckStreak,
+                });
+
+                if (decision.action === "retry_provider") {
+                  send({
+                    type: "status",
+                    message:
+                      "Le modèle a eu un incident. Nouvelle tentative, la recherche continue…",
+                  });
+                  continue;
+                }
+
+                if (!streamErrored) providerErrorStreak = 0;
+
+                if (decision.action === "nudge") {
+                  if (decision.kind === "empty") emptyStreak += 1;
+                  if (decision.kind === "no_search") noSearchStreak += 1;
+                  if (decision.kind === "stuck") stuckStreak += 1;
+                  messages.push({ role: "user", content: decision.message });
+                  continue;
+                }
+
+                if (decision.action === "run_tools") {
+                  forceAnswer = false;
+                  if (!streamedLive) flushText(assistantContent);
+                  await persistAssistant(assistantContent, assistantToolCalls);
+                  messages.push({
+                    role: "assistant",
+                    content: assistantContent,
+                    toolCalls: assistantToolCalls,
+                  });
+                  emptyStreak = 0;
+                  noSearchStreak = 0;
+                  stuckStreak = 0;
+                  hasSearched = true;
+                  tokensLive = true;
+                  await executeToolCalls(assistantToolCalls);
+                  if (abortSignal.aborted) {
+                    clientAborted = true;
+                    break;
+                  }
+                  continue;
+                }
+
+                if (decision.action === "answer") {
+                  if (!streamedLive) flushText(assistantContent);
+                  await persistAssistant(assistantContent, []);
+                  messages.push({ role: "assistant", content: assistantContent });
+                  break;
+                }
+
+                const hasToolResults = messages.some((message) => message.role === "tool");
+                if (!forceAnswer && hasToolResults) {
+                  forceAnswer = true;
+                  messages.push({ role: "user", content: SYNTH_NUDGE });
+                  send({
+                    type: "status",
+                    message: "Synthèse des résultats déjà trouvés…",
+                  });
+                  continue;
+                }
+
+                await publishCollectedResults();
+                break;
               }
 
               if (!emittedAnyAssistantText && !clientAborted) {
-                const fallbackText =
-                  "Je n’ai pas pu terminer toute l’analyse dans ce tour. Voici comment continuer efficacement: " +
-                  "demande d’abord un profilage court (tables + row_count + période), puis un second tour pour les insights et graphiques.";
-                send({ type: "token", content: fallbackText });
-                const { data: fallbackSaved } = await supabaseAdmin
-                  .from("messages")
-                  .insert({
-                    conversation_id: conversationId,
-                    user_id: user?.id ?? null,
-                    role: "assistant",
-                    content: fallbackText,
-                    tool_calls: null,
-                  })
-                  .select()
-                  .single();
-                if (fallbackSaved) {
-                  send({ type: "message_saved", id: fallbackSaved.id, role: "assistant" });
-                }
+                await publishCollectedResults();
               }
-
               let convUpdate = supabaseAdmin
                 .from("conversations")
                 .update({ updated_at: new Date().toISOString() })
@@ -926,11 +1097,11 @@ export const Route = createFileRoute("/api/chat")({
               await convUpdate;
 
               send({ type: "done" });
-              controller.close();
+              closeStream();
             } catch (e) {
               send({ type: "error", message: e instanceof Error ? e.message : "Unknown error" });
               send({ type: "done" });
-              controller.close();
+              closeStream();
             }
           },
         });

@@ -110,7 +110,7 @@ export function AuthLoginCard({ onSuccess }: { onSuccess: () => void }) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@exemple.com"
                   autoComplete="username"
-                  className="h-11 rounded-2xl border-border/60 bg-background/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] focus-visible:ring-primary/25 dark:border-white/10 dark:bg-black/25"
+                  className="h-11 rounded-xl border border-foreground/25 bg-background px-3 shadow-none focus-visible:border-primary focus-visible:ring-0"
                 />
               </div>
               <div className="space-y-2">
@@ -126,7 +126,7 @@ export function AuthLoginCard({ onSuccess }: { onSuccess: () => void }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  className="h-11 rounded-2xl border-border/60 bg-background/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] focus-visible:ring-primary/25 dark:border-white/10 dark:bg-black/25"
+                  className="h-11 rounded-xl border border-foreground/25 bg-background px-3 shadow-none focus-visible:border-primary focus-visible:ring-0"
                 />
               </div>
               {error && (
