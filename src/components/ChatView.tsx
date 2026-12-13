@@ -91,7 +91,8 @@ type ChatSseEvent =
       error?: boolean;
       durationMs?: number;
     }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "status"; message: string };
 
 type ComposerAttachment = {
   id: string;
@@ -291,6 +292,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [streaming, setStreaming] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -613,6 +615,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     if ((!userText && pendingAttachments.length === 0) || streaming) return;
     const displayAttachments = await buildDisplayAttachments(pendingAttachments);
     setError(null);
+    setSearchStatus(null);
     setInput("");
     setAttachments((prev) => {
       prev.forEach((a) => {
@@ -723,6 +726,7 @@ export function ChatView({ conversationId }: { conversationId: string }) {
     } finally {
       chatAbortRef.current = null;
       setStreaming(false);
+      setSearchStatus(null);
       streamingMsgRef.current = null;
       // Reload from DB to get final state with proper IDs
       const { data } = await supabase
@@ -741,28 +745,38 @@ export function ChatView({ conversationId }: { conversationId: string }) {
       cur.text += evt.content;
       setItems((prev) => prev.map((it) => (it.id === cur.id ? { ...it, content: cur.text } : it)));
     } else if (evt.type === "tool_call_start") {
-      setItems((prev) => [
-        ...prev,
-        {
-          type: "tool",
+      const toolItem: DisplayItem = {
+        type: "tool",
+        id: evt.id,
+        toolCall: {
           id: evt.id,
-          toolCall: {
-            id: evt.id,
-            name: evt.name,
-            serverName: evt.serverName ?? "—",
-            arguments: evt.arguments,
-            status: "running",
-            createdAt: new Date().toISOString(),
-          },
+          name: evt.name,
+          serverName: evt.serverName ?? "—",
+          arguments: evt.arguments,
+          status: "running",
+          createdAt: new Date().toISOString(),
         },
-      ]);
-      // Reset streaming buffer for next assistant turn
-      const newTempId = `temp-${Date.now()}-${Math.random()}`;
-      streamingMsgRef.current = { id: newTempId, text: "" };
-      setItems((prev) => [
-        ...prev,
-        { type: "message", id: newTempId, role: "assistant", content: "", streaming: true },
-      ]);
+      };
+      setItems((prev) => {
+        const last = prev[prev.length - 1];
+        const hasPlaceholder =
+          last?.type === "message" &&
+          last.role === "assistant" &&
+          last.streaming &&
+          !(last.content ?? "").trim();
+        if (hasPlaceholder) {
+          return [...prev.slice(0, -1), toolItem, last];
+        }
+        const newTempId = `temp-${Date.now()}-${Math.random()}`;
+        streamingMsgRef.current = { id: newTempId, text: "" };
+        return [
+          ...prev,
+          toolItem,
+          { type: "message", id: newTempId, role: "assistant", content: "", streaming: true },
+        ];
+      });
+    } else if (evt.type === "status") {
+      setSearchStatus(evt.message);
     } else if (evt.type === "tool_call_result") {
       setItems((prev) =>
         prev.map((it) =>
@@ -927,6 +941,9 @@ export function ChatView({ conversationId }: { conversationId: string }) {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-8">
         <div className="pointer-events-auto mx-auto flex max-w-[820px] flex-col items-center gap-3">
+          {streaming && searchStatus ? (
+            <p className="w-full px-4 text-center text-xs text-muted-foreground">{searchStatus}</p>
+          ) : null}
           <div className="group relative w-full">
             <div className="absolute -inset-1 rounded-[2rem] bg-gradient-to-r from-primary/15 via-violet-500/10 to-cyan-400/15 opacity-0 blur-xl transition-all duration-500 group-focus-within:opacity-100" />
             <div className="relative flex min-h-[58px] items-center gap-3 rounded-[2rem] border border-border/70 bg-card/95 px-3 py-2 text-card-foreground shadow-2xl shadow-black/10 ring-1 ring-border/40 transition-all duration-300 focus-within:-translate-y-0.5 focus-within:border-primary/30 focus-within:shadow-primary/10 dark:border-white/10 dark:bg-zinc-950/90 dark:ring-white/5">

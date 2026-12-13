@@ -222,7 +222,7 @@ function ProviderCard({
   const [model, setModel] = useState(provider.default_model);
   const [customModel, setCustomModel] = useState("");
   const [temperature, setTemperature] = useState(provider.temperature);
-  const [maxIter, setMaxIter] = useState(provider.max_tool_iterations);
+  const [maxIter] = useState(provider.max_tool_iterations);
   const [enabled, setEnabled] = useState(provider.enabled);
 
   const [saving, setSaving] = useState(false);
@@ -530,15 +530,11 @@ function ProviderCard({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor={`iter-${provider.id}`}>Itérations max d'outils</Label>
-          <Input
-            id={`iter-${provider.id}`}
-            type="number"
-            min={1}
-            max={30}
-            value={maxIter}
-            onChange={(e) => setMaxIter(Number(e.target.value) || 10)}
-          />
+          <Label>Recherche multi-systèmes</Label>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            La recherche continue sur tous les systèmes connectés, en parallèle, jusqu'à une réponse
+            complète. Elle ne s'arrête que si tu cliques sur stop.
+          </p>
         </div>
       </div>
 
